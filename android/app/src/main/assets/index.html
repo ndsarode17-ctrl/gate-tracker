@@ -436,7 +436,9 @@ function pullCalendar() {
       const b = new Date(e.begin), en = new Date(e.end), d = ymd(b);
       if (e.key === 'STATUS') {   // daily revision status written by the study page
         const left = +((e.title.match(/(\d+) to revise/) || [])[1] || 0), done = +((e.title.match(/(\d+) done/) || [])[1] || 0);
-        status[d] = { left, done, lines: (e.tasks || '').split('\n').map(x => x.replace(/^•\s*/, '').trim()).filter(Boolean) };
+        const all = (e.tasks || '').split('\n').map(x => x.replace(/^•\s*/, '').trim()).filter(Boolean);
+        const wl = all.find(x => x.startsWith('Weak: ')), wp = wl ? wl.slice(6).split('|') : null;
+        status[d] = { left, done, lines: all.filter(x => !x.startsWith('Weak: ')), weak: wp && wp.length >= 3 ? { k:wp[0], score:+wp[1], name:wp.slice(2).join('|') } : null };
         continue;
       }
       (cal[d] = cal[d] || []).push({ key:e.key, title:e.title.replace(/^GATE · /,''), tasks:e.tasks,
@@ -540,6 +542,8 @@ function renderToday() {
       `<button class="item" onclick="${k==='calendar' ? 'Android.askCalendar()' : `Android.openSettings('${k}')`}"><div class="ic red">${IC.warn}</div><div class="tx"><b>${a}</b><span>${b}</span></div>${IC.chev}</button>`).join('') + `</div>`;
   }
 
+  html += suggestionsCard();
+
   // plan + study blocks
   const p = planOf(t), sub = p.key ? SUBJ[p.key] : null;
   const blocks = (S.cal && S.cal[t]) || [];
@@ -589,6 +593,122 @@ function renderToday() {
   html += `</div></div>`;
   if (x.focusMin) html += `<div class="w" style="color:var(--muted);text-align:center;font-size:13px">${x.focusMin} min focused today · ${x.pomos} session${x.pomos>1?'s':''}</div>`;
   $('#v-today').innerHTML = html;
+}
+
+/* ---------------- SUGGESTIONS: rule-based, no AI ----------------
+   Every rule looks at today's real data and returns a tip with a priority (0-100).
+   The top 3 from different categories are shown, most urgent first. */
+const BEDTIME = 22 * 60;   // aim to sleep by 10 pm
+function suggestions() {
+  const st = set(), t = todayStr(), x = S.days[t] || {}, now = new Date();
+  const nowM = now.getHours() * 60 + now.getMinutes();
+  const out = [], add = (cat, pri, text, why, go) => out.push({ cat, pri, text, why, go });
+  const fmtM = m => m >= 60 ? `${Math.floor(m/60)} h${m%60 ? ' ' + (m%60) + ' min' : ''}` : `${m} min`;
+  const clock = m => { const h = Math.floor(m/60), mm = m % 60; return `${(h+11)%12+1}:${pad(mm)} ${h < 12 ? 'am' : 'pm'}`; };
+
+  // before the plan starts: only set-up tips
+  if (t < st.startDate) {
+    const days = diffDays(t, st.startDate);
+    if (!st.blocked.length) add('setup', 70, 'Choose which apps to block', `Blocking starts ${days === 1 ? 'tomorrow' : 'in ' + days + ' days'}. Pick your distracting apps now.`, 'settings');
+    if (!x.maths) add('maths', 40, 'Try the maths practice', 'Get used to it before the plan starts.', 'quiz');
+    add('plan', 30, `Plan starts ${nice(st.startDate)}`, 'Make the first weekly plan on the study page on the day before.', 'today');
+    return pick(out);
+  }
+
+  const h = habits(t), r = revInfo(t), p = planOf(t), on = (S.status && S.status[t]) || null;
+  const allDone = Object.values(h).every(Boolean);
+  if (nowM < 4 * 60) { add('sleep', 99, 'It\'s past midnight. Go to sleep', 'Today\'s targets start when you wake up. Sleep is part of the plan.', null); return pick(out); }
+  const lateNight = nowM >= BEDTIME + 30;
+
+  // 1. very late: protect sleep, only the check-in matters
+  if (lateNight && !h.notes && x.unlocked !== 'skip')
+    add('sleep', 97, 'Check in and go to sleep', 'It\'s late. Upload today\'s notes, skip the rest. Tomorrow matters more.', 'learn');
+  else if (lateNight && allDone)
+    add('sleep', 60, 'All done. Sleep now', 'Sleep is when today\'s topics get stored in memory.', null);
+
+  // 2. BEE backlog exam
+  const toExam = diffDays(t, st.beeExam);
+  if (toExam >= 0 && toExam <= 7)
+    add('exam', toExam <= 3 ? 95 : 84, toExam === 0 ? 'BEE exam today' : `BEE exam in ${toExam} day${toExam > 1 ? 's' : ''}`,
+      toExam === 0 ? 'Quick formula look only. You\'ve prepared for this.' : toExam <= 3 ? 'Past papers and formulas only. No new topics.' : 'Mix past papers into every BEE block this week.', 'today');
+
+  // 3. weak quiz result in the last 3 days (from the study page)
+  if (on && on.weak && !lateNight)
+    add('weak', 86, `Revise ${on.weak.name}`, `You scored ${on.weak.score}% on it (${(SUBJ[on.weak.k]||SUBJ.GATE).short}). Re-read your notes and write it again from memory today.`, 'notes');
+
+  // 4. revision load
+  if (r.left > 0 && !lateNight) {
+    const mins = r.left * 15;
+    if (r.left >= 5) add('revise', 88, `${r.left} revisions are piling up`, `Do revision before any new lecture today. About ${fmtM(mins)}.`, 'notes');
+    else add('revise', 68, `${r.left} topic${r.left > 1 ? 's' : ''} to revise today`, `About ${fmtM(mins)}. Revising on time is what makes topics stick.`, 'notes');
+  }
+
+  // 5. lecture: are you on track to finish before bedtime?
+  if (!h.lecture && !lateNight && toExam !== 0) {
+    const left = Math.max(0, st.targetMin - (x.lectureMin || 0));
+    const latest = BEDTIME - left - 45;                 // 45 min for notes + check-in
+    if (nowM >= latest) add('lecture', 82, 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
+    else if (nowM >= latest - 120) add('lecture', 66, `${fmtM(left)} of lecture left today`, `Start by ${clock(latest)} to finish before 10 pm.`, 'learn');
+  }
+
+  // 6. check-in in the evening (unlocks apps, keeps streak)
+  if (!h.notes && x.unlocked !== 'skip' && !lateNight && nowM >= 19 * 60) {
+    const s = streak();
+    add('checkin', 90, s ? `Keep your ${s}-day streak` : 'Check in tonight', 'Upload today\'s notes photos to unlock your apps.', 'learn');
+  }
+
+  // 7. calendar blocks: now and next
+  const blocks = (S.cal && S.cal[t]) || [];
+  const mins = s => { const [hh,mm] = s.split(':').map(Number); return hh*60+mm; };
+  const live = blocks.find(b => mins(b.s) <= nowM && nowM < mins(b.e));
+  const next = blocks.find(b => mins(b.s) > nowM && mins(b.s) - nowM <= 60);
+  if (live) add('block', 78, `Now: ${live.title}`, `Until ${clock(mins(live.e))}. Start a focus timer so the time counts.`, 'focus');
+  else if (next) add('block', 64, `${next.title} at ${clock(mins(next.s))}`, `In ${mins(next.s) - nowM} min. Get your notes and water ready.`, 'focus');
+
+  // 8. missed days this week
+  let missed = 0;
+  for (let i = 1; i <= 6; i++) { const d = addDays(t, -i); if (d < st.startDate) break; const xx = S.days[d] || {}; if (!xx.unlocked || xx.unlocked === 'skip') missed++; }
+  if (missed >= 2 && !lateNight) add('catchup', 72, `You missed ${missed} days this week`, 'Add one 1-hour catch-up block today. Re-plan the week on the study page if it keeps slipping.', 'today');
+
+  // 9. review day from the plan
+  if (p.type === 'rev' && !lateNight) add('plan', 60, 'Today is a review day', 'Clear everything due and fix weak topics. No new lectures needed.', 'notes');
+  else if (p.key && p.key !== 'REV' && !allDone && !lateNight && nowM < 18 * 60)
+    add('plan', 45, `Main subject today: ${SUBJ[p.key].short}`, p.ai ? 'Picked by Claude from your scores and what\'s due.' : 'From your phase plan.', 'today');
+
+  // 10. maths: daily habit + trend
+  const mScores = d0 => { const a = []; for (let i = d0; i < d0 + 7; i++) { const m = (S.days[addDays(t,-i)]||{}).maths; if (m) a.push(m.score); } return a; };
+  const avg = a => a.reduce((p,q) => p+q, 0) / a.length;
+  const wk = mScores(0), prev = mScores(7);
+  if (!h.maths && !lateNight) {
+    if (wk.length >= 3 && avg(wk) < 6) add('maths', 62, 'Do 2 rounds of maths today', `Your average this week is ${avg(wk).toFixed(1)}/10. Speed comes from daily reps.`, 'quiz');
+    else if (wk.length >= 3 && prev.length >= 3 && avg(wk) < avg(prev) - 1) add('maths', 58, 'Maths scores dropped this week', `${avg(wk).toFixed(1)}/10 vs ${avg(prev).toFixed(1)} last week. Do today's round slowly and carefully.`, 'quiz');
+    else add('maths', 40, 'Maths practice: 3 minutes', '10 quick calculations keep your speed up for GATE.', 'quiz');
+  }
+
+  // 11. subject balance over 14 days (Sem IV video split)
+  if (t >= st.semStart && !lateNight) {
+    const by = {}; let tot = 0;
+    for (let i = 0; i < 14; i++) { const bs = (S.days[addDays(t,-i)]||{}).bySubject || {}; for (const k in bs) { by[k] = (by[k]||0) + bs[k]; tot += bs[k]; } }
+    if (tot >= 300) for (const k of ['SA','GEO']) if ((by[k]||0) / tot < 0.2)
+      add('balance', 50, `${SUBJ[k].short} is falling behind`, `Only ${Math.round((by[k]||0)/tot*100)}% of your focus time in 2 weeks. Give it the next video day.`, 'focus');
+  }
+
+  // 12. everything done
+  if (allDone && !lateNight) add('done', 35, 'All targets done today', nowM < 20 * 60 ? 'Extra time? Watch one more Udgam video or practise a weak topic.' : 'Wind down and sleep by 10.', null);
+
+  return pick(out);
+}
+function pick(list) {
+  const seen = new Set();
+  return list.sort((a,b) => b.pri - a.pri).filter(s => !seen.has(s.cat) && seen.add(s.cat)).slice(0, 3);
+}
+function suggestionsCard() {
+  const list = suggestions();
+  if (!list.length) return '';
+  return `<div class="label">Suggestions</div><div class="group">${list.map((s, i) =>
+    `<${s.go ? 'button' : 'div'} class="item" ${s.go ? `onclick="openTab('${s.go}')"` : ''}>
+      <div class="ic ${i === 0 && s.pri >= 80 ? 'red' : ''}" style="${i === 0 && s.pri >= 80 ? '' : 'color:#fff'}">${s.pri >= 80 ? IC.warn : IC.spark}</div>
+      <div class="tx"><b>${esc(s.text)}</b><span>${esc(s.why)}</span></div>${s.go ? IC.chev : ''}</${s.go ? 'button' : 'div'}>`).join('')}</div>`;
 }
 
 /* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
