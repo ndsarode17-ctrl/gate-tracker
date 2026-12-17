@@ -124,6 +124,8 @@
   .cell.green { background:#0F2A1B; box-shadow:inset 0 0 0 1px #5FCB8A; color:#fff; }
   .cell.green .dots i.on { background:#5FCB8A; }
   .cell.skip { background:var(--red-bg); box-shadow:inset 0 0 0 1px #4A0E11; }
+  .cell.rev { background:#1E0E17; box-shadow:inset 0 0 0 1px #5A2A44; }
+  .cell.rev.today { box-shadow:inset 0 0 0 1.5px #fff; }
   .cell .ai { position:absolute; top:3px; left:5px; font-size:9px; color:var(--muted); }
   .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); padding:4px 4px 0; }
   .legend span { display:inline-flex; align-items:center; gap:6px; }
@@ -272,7 +274,7 @@ const SUBJ = {
   MATH:{ name:'Engineering Mathematics (GATE)', short:'GATE Maths', color:'#E88A5A',
          units:['Linear algebra','Calculus','Differential equations','Probability & statistics','Numerical methods'] },
   GATE:{ name:'GATE (other subject)', short:'GATE other', color:'#B0B0B5', units:[] },
-  REV: { name:'Revision', short:'Revision', color:'#5E5E63', units:[] },
+  REV: { name:'Revision', short:'Revision', color:'#E77FB3', units:[] },
 };
 const PLAN_SUBJ = ['SA','GEO','SUR','AI','CYB','BEE','MATH','GATE'];
 const INTERVALS = [1,3,7,14,30];
@@ -716,14 +718,14 @@ function renderPlan() {
   for (let dd = 1; dd <= days; dd++) {
     const d = `${y}-${pad(m)}-${pad(dd)}`, p = planOf(d), x = S.days[d] || {};
     const sc = d <= t && d >= st.startDate ? habits(d) : null;
-    const tag = p.type === 'rev' ? 'R' : p.type === 'exam' ? 'EX' : '';
+    const tag = p.type === 'exam' ? 'EX' : '';
     const green = sc && Object.values(sc).every(Boolean);
-    html += `<button class="cell ${d===t?'today':''} ${d<t?'past':''} ${x.unlocked==='skip'?'skip':''} ${green?'green':''}" onclick="daySheet('${d}')">
+    html += `<button class="cell ${d===t?'today':''} ${d<t?'past':''} ${x.unlocked==='skip'?'skip':''} ${green?'green':(p.type==='rev'?'rev':'')}" onclick="daySheet('${d}')">
       ${tag ? `<span class="tag">${tag}</span>` : ''}${p.ai ? '<span class="ai">✦</span>' : ''}<span class="num">${dd}</span>
       <span class="sb" style="background:${p.key ? SUBJ[p.key].color : 'transparent'}"></span>
       <span class="dots">${sc ? Object.values(sc).map(v => `<i class="${v?'on':''}"></i>`).join('') : '<i></i><i></i><i></i><i></i>'}</span></button>`;
   }
-  html += `</div><div class="legend">${['BEE','SA','GEO','SUR','AI','REV'].map(k => `<span><i style="background:${SUBJ[k].color}"></i>${SUBJ[k].short}</span>`).join('')}<span>R = revision day</span><span>✦ = Claude's plan</span><span><i style="background:#5FCB8A"></i>All targets hit</span></div>`;
+  html += `</div><div class="legend">${['BEE','SA','GEO','SUR','AI'].map(k => `<span><i style="background:${SUBJ[k].color}"></i>${SUBJ[k].short}</span>`).join('')}<span><i style="background:#E77FB3"></i>Revision day</span><span>✦ = Claude's plan</span><span><i style="background:#5FCB8A"></i>All targets hit</span></div>`;
 
   // phases
   html += `<div class="label">Phases</div><div class="group">
