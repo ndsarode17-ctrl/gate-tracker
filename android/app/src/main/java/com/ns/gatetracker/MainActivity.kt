@@ -186,6 +186,9 @@ class MainActivity : Activity() {
                 Base64.encodeToString(f.readBytes(), Base64.NO_WRAP) else ""
         }
 
+        @JavascriptInterface fun versionCode(): Int =
+            packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
+
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)
 
         @JavascriptInterface fun openUrl(url: String) {

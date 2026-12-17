@@ -475,6 +475,7 @@ function renderToday() {
   const due = dueTopics(), sk = skipsThisWeek();
   let html = '';
 
+  html += updateCard();
   const perms = permIssues();
   if (perms.length) {
     html += `<div class="group">` + perms.map(([k,a,b]) =>
@@ -914,7 +915,9 @@ function renderSettings() {
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['app','App info',null]]
       .map(([k,l,ok]) => `<button class="item" onclick="Android.openSettings('${k}')"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
   </div>
-  <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:8px">GATE Tracker 1.0</div>`;
+  <div class="label">App</div><div class="group">
+    <button class="item" onclick="checkUpdate(true)"><div class="tx"><b>Check for updates</b><span>${upd ? 'Build '+upd.versionCode+' available' : 'GATE Tracker build '+myVersion()}</span></div>${IC.chev}</button>
+  </div>`;
   $('#v-settings').innerHTML = html;
 }
 let apps = null;
@@ -949,10 +952,32 @@ window.onAndroidBack = () => {
   if (tab !== 'today') { openTab('today'); return true; }
   return false;
 };
-window.onAppResume = () => { if (!S) return; pullPhone(); if (!$('#sheet').classList.contains('show')) render(); };
+window.onAppResume = () => { if (!S) return; pullPhone(); checkUpdate(); if (!$('#sheet').classList.contains('show')) render(); };
+
+/* ---------------- updates ---------------- */
+const UPDATE_URL = 'https://raw.githubusercontent.com/ndsarode17-ctrl/ndsarode-apps/main/latest.json';
+let upd = null, updChecked = 0;
+const myVersion = () => { try { return A ? A.versionCode() : 0; } catch(e) { return 0; } };
+async function checkUpdate(force) {
+  if (!force && Date.now() - updChecked < 3*3600e3) return;
+  updChecked = Date.now();
+  try {
+    const r = await fetch(UPDATE_URL + '?t=' + Date.now(), { cache:'no-store' });
+    const a = (await r.json()).apps['com.ns.gatetracker'];
+    upd = (a && a.versionCode > myVersion()) ? a : null;
+    if (force) toast(upd ? 'Update available' : 'You have the newest version');
+  } catch(e) { if (force) toast('Couldn\'t check right now'); }
+  render();
+}
+function updateCard() {
+  if (!upd) return '';
+  return `<div class="card"><div class="eyebrow"><span class="rdot"></span>Update available</div>
+    <h3>Build ${upd.versionCode} is ready</h3><div class="w">${esc(upd.notes || 'Bug fixes and improvements.')} Your data stays when you install over this version.</div>
+    <div class="actions"><button class="pill white grow" onclick="A && A.openUrl(upd.apk)">Download</button></div></div>`;
+}
 
 /* ---------------- start ---------------- */
-load(); pullPhone(); save(true); render();
+load(); pullPhone(); save(true); render(); checkUpdate();
 window.appReady = true;
 try { const js = A && A.ready(); if (js) eval(js); } catch(e) {}
 </script>
