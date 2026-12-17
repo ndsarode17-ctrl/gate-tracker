@@ -111,10 +111,14 @@ class TimerService : Service() {
         // Ask Android 16+ to promote this to a Live Update (status bar chip + lock screen).
         // Older phones ignore the extra and show a normal notification.
         val extras = android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) }
-        return Notif.builder(this, Notif.CH_TIMER)
+        val b = Notif.builder(this, Notif.CH_TIMER)
+        // Android 16+: use the real progress style, which Nothing's Glyph Progress reads.
+        // Built by name so the app still builds for and runs on older Android versions.
+        val styled = if (android.os.Build.VERSION.SDK_INT >= 36) progressStyle(b, totalSec, totalSec - leftSec, kind) else false
+        if (!styled) b.setProgress(totalSec, totalSec - leftSec, false)
+        return b
             .setContentTitle(title)
             .setContentText(if (kind == "focus") "Stay on it. Break comes by itself." else "Stand up, drink water.")
-            .setProgress(totalSec, totalSec - leftSec, false)
             .addExtras(extras)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setUsesChronometer(true)
@@ -126,6 +130,19 @@ class TimerService : Service() {
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .build()
     }
+
+    private fun progressStyle(b: Notification.Builder, total: Int, done: Int, kind: String): Boolean = try {
+        val styleCls = Class.forName("android.app.Notification\$ProgressStyle")
+        val segCls = Class.forName("android.app.Notification\$ProgressStyle\$Segment")
+        val style = styleCls.getConstructor().newInstance()
+        val seg = segCls.getConstructor(Int::class.javaPrimitiveType).newInstance(total)
+        segCls.getMethod("setColor", Int::class.javaPrimitiveType)
+            .invoke(seg, if (kind == "focus") 0xFFFFFFFF.toInt() else 0xFF5FCB8A.toInt())
+        styleCls.getMethod("setProgressSegments", java.util.List::class.java).invoke(style, listOf(seg))
+        styleCls.getMethod("setProgress", Int::class.javaPrimitiveType).invoke(style, done)
+        b.setStyle(style as Notification.Style)
+        true
+    } catch (e: Throwable) { false }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
