@@ -287,7 +287,7 @@ const diffDays = (a,b) => Math.round((parse(b)-parse(a))/864e5);
 const DEFAULTS = {
   startDate:'2026-12-21', blockOn:true, blockFrom:'00:00', blocked:[], lectureApp:'com.unacademyapp', lectureLabel:'Unacademy',
   targetMin:60, remindersOn:true, remindMorning:'07:30', remindRevision:'18:00', remindCheckin:'20:30',
-  studyUrl:'', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2027-01-21', timetable:null,
+  studyUrl:'https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2027-01-21', timetable:null,
 };
 let S;
 function load() {
@@ -295,6 +295,7 @@ function load() {
   try { raw = A ? A.load() : (localStorage.getItem('gt') || '{}'); } catch(e) {}
   try { S = JSON.parse(raw) || {}; } catch(e) { S = {}; }
   S.settings = Object.assign({}, DEFAULTS, S.settings || {});
+  if (!S.settings.studyUrl) S.settings.studyUrl = DEFAULTS.studyUrl;
   S.days = S.days || {}; S.topics = S.topics || []; S.photos = S.photos || [];
 }
 let saveTimer = null;
@@ -495,7 +496,7 @@ function renderToday() {
         <div class="tx"><b>Apps unlocked for today</b><span>${how}</span></div></div></div>`;
     } else {
       html += `<div class="card redc"><div class="eyebrow"><span class="rdot"></span>${locked() ? 'Blocked apps are locked' : 'Blocking starts at '+esc(st.blockFrom)}</div>
-        <h3>Check in to unlock</h3><div class="w">Upload today's notes photos${st.studyUrl ? ' on your Claude study page and enter the code' : ''}.${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
+        <h3>Check in to unlock</h3><div class="w">Upload today's notes photos here, or on your Claude study page for AI notes and then enter its code.${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
         <div class="actions"><button class="pill white grow" onclick="openCheckin()">Check in</button>
         <button class="pill sm" onclick="openSkip()">Skip</button></div></div>`;
     }
@@ -907,9 +908,11 @@ function renderSettings() {
     ${time('remindCheckin','Evening check-in')}
   </div>
   <div class="label">Claude study page</div><div class="group">
-    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Study page link</b><span>Coming next: AI notes, quizzes and your weekly plan.</span></div>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Study page link</b><span>Already set to your page. Change only if you make a new one.</span></div>
       <input placeholder="Paste the link here" value="${esc(st.studyUrl)}" onchange="set().studyUrl=this.value.trim(); save(); render()"></div>
-    <div class="item"><div class="tx"><b>Link code</b><span class="num" style="letter-spacing:.08em;color:#fff">${A ? esc(A.secret()) : '—'}</span></div></div>
+    <div class="item"><div class="tx"><b>Link code</b><span class="num" style="letter-spacing:.08em;color:#fff">${A ? esc(A.secret()) : '—'}</span><span>Paste this once on the study page</span></div>
+      <button class="pill sm" onclick="A && (A.copy(A.secret()), toast('Link code copied'))">Copy</button></div>
+    <button class="item" onclick="A && A.openUrl(set().studyUrl)"><div class="tx"><b>Open study page</b><span>AI notes, quizzes, weekly plan, unlock code</span></div>${IC.chev}</button>
   </div>
   <div class="label">Phone permissions</div><div class="group">
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['app','App info',null]]

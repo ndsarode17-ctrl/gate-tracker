@@ -189,6 +189,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun versionCode(): Int =
             packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
 
+        @JavascriptInterface fun copy(text: String) {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("GATE Tracker", text))
+        }
+
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)
 
         @JavascriptInterface fun openUrl(url: String) {
