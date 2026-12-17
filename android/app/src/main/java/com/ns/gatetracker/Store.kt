@@ -1,0 +1,139 @@
+package com.ns.gatetracker
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * All study data lives in one JSON file (state.json) that the screens write.
+ * The phone side only reads what it needs: blocking rules, today's check-in,
+ * the plan text and due revisions for reminders.
+ */
+object Store {
+    const val DEFAULT_START = "2026-12-21"
+    const val DEFAULT_LECTURE_APP = "com.unacademyapp"
+
+    private var cache: JSONObject? = null
+    private var cacheStamp = -1L
+
+    private fun file(c: Context) = File(c.filesDir, "state.json")
+
+    @Synchronized
+    fun read(c: Context): JSONObject {
+        val f = file(c)
+        if (!f.exists()) return JSONObject()
+        val stamp = f.lastModified() * 31 + f.length()
+        cache?.let { if (stamp == cacheStamp) return it }
+        val o = try { JSONObject(f.readText()) } catch (e: Exception) { JSONObject() }
+        cache = o; cacheStamp = stamp
+        return o
+    }
+
+    @Synchronized
+    fun raw(c: Context): String {
+        val f = file(c)
+        return if (f.exists()) f.readText() else "{}"
+    }
+
+    @Synchronized
+    fun write(c: Context, json: String) {
+        // Write to a temp file first so a crash can never leave half a file
+        val tmp = File(c.filesDir, "state.tmp")
+        tmp.writeText(json)
+        tmp.renameTo(file(c))
+        cache = null
+    }
+
+    fun settings(c: Context): JSONObject = read(c).optJSONObject("settings") ?: JSONObject()
+
+    fun day(c: Context, date: String): JSONObject =
+        read(c).optJSONObject("days")?.optJSONObject(date) ?: JSONObject()
+
+    fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    private fun hm(s: String, def: Int): Int = try {
+        val (h, m) = s.split(":").map { it.trim().toInt() }
+        h * 60 + m
+    } catch (e: Exception) { def }
+
+    fun minutesNow(): Int {
+        val cal = Calendar.getInstance()
+        return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+    }
+
+    fun lectureApp(c: Context): String =
+        settings(c).optString("lectureApp", DEFAULT_LECTURE_APP).ifEmpty { DEFAULT_LECTURE_APP }
+
+    fun blockedApps(c: Context): Set<String> {
+        val a = settings(c).optJSONArray("blocked") ?: return emptySet()
+        return (0 until a.length()).map { a.optString(it) }.toSet()
+    }
+
+    /** True when blocked apps should be stopped right now. */
+    fun isLocked(c: Context): Boolean {
+        val s = settings(c)
+        if (!s.optBoolean("blockOn", true)) return false
+        val t = today()
+        if (t < s.optString("startDate", DEFAULT_START)) return false
+        if (minutesNow() < hm(s.optString("blockFrom", "00:00"), 0)) return false
+        return day(c, t).optString("unlocked", "").isEmpty()
+    }
+
+    fun reminderTime(c: Context, key: String, def: String): Int = hm(settings(c).optString(key, def), hm(def, 0))
+
+    /** Number of revisions due today or overdue. */
+    fun dueCount(c: Context): Int {
+        val t = today()
+        val topics = read(c).optJSONArray("topics") ?: return 0
+        var n = 0
+        for (i in 0 until topics.length()) {
+            val reviews = topics.optJSONObject(i)?.optJSONArray("reviews") ?: continue
+            for (j in 0 until reviews.length()) {
+                val r = reviews.optJSONObject(j) ?: continue
+                if (!r.optBoolean("done") && r.optString("due") <= t) { n++; break }
+            }
+        }
+        return n
+    }
+
+    fun planText(c: Context, date: String): String =
+        read(c).optJSONObject("planCache")?.optString(date, "") ?: ""
+
+    // ---- small phone-side values (kept out of state.json) ----
+    private fun p(c: Context) = c.getSharedPreferences("phone", Context.MODE_PRIVATE)
+
+    /** Secret shared with the Claude study page, used for daily unlock codes. */
+    fun secret(c: Context): String {
+        var s = p(c).getString("secret", null)
+        if (s == null) {
+            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+            val rnd = java.security.SecureRandom()
+            s = (1..16).map { chars[rnd.nextInt(chars.length)] }.joinToString("")
+            p(c).edit().putString("secret", s).apply()
+        }
+        return s!!
+    }
+
+    /** Finished focus sessions, handed to the screens next time they open. */
+    @Synchronized
+    fun addPomo(c: Context, subject: String, minutes: Int) {
+        val a = JSONArray(p(c).getString("pomos", "[]"))
+        a.put(JSONObject().put("date", today()).put("subject", subject).put("min", minutes)
+            .put("at", System.currentTimeMillis()))
+        p(c).edit().putString("pomos", a.toString()).apply()
+    }
+
+    @Synchronized
+    fun takePomos(c: Context): String {
+        val s = p(c).getString("pomos", "[]") ?: "[]"
+        p(c).edit().putString("pomos", "[]").apply()
+        return s
+    }
+
+    fun timerPrefs(c: Context) = c.getSharedPreferences("timer", Context.MODE_PRIVATE)
+}

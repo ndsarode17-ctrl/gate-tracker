@@ -1,0 +1,213 @@
+package com.ns.gatetracker
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        Notif.channels(this)
+        Reminders.schedule(this)
+
+        web = WebView(this)
+        web.setBackgroundColor(Color.BLACK)
+        with(web.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
+            allowUniversalAccessFromFileURLs = true // notes photos are stored in the app
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView?, cb: ValueCallback<Array<Uri>>?,
+                                           params: FileChooserParams?): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = cb
+                val pick = Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                startActivityForResult(Intent.createChooser(pick, "Notes photos"), PICK)
+                return true
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "Android")
+        setContentView(web)
+        web.loadUrl("file:///android_asset/index.html")
+        handle(intent, first = true)
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+
+    private var pendingOpen: String? = null
+
+    private fun handle(i: Intent?, first: Boolean) {
+        val open = i?.getStringExtra("open") ?: return
+        if (open.isEmpty()) return
+        val app = JSONObject.quote(i.getStringExtra("app") ?: "")
+        val js = if (open == "block") "showBlock($app)" else "openTab(${JSONObject.quote(open)})"
+        if (first) pendingOpen = js else web.evaluateJavascript("window.appReady && $js", null)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent, first = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("window.onAppResume && onAppResume()", null)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK) return
+        val uris = mutableListOf<Uri>()
+        if (resultCode == RESULT_OK && data != null) {
+            data.clipData?.let { cd -> for (k in 0 until cd.itemCount) uris.add(cd.getItemAt(k).uri) }
+            if (uris.isEmpty()) data.data?.let { uris.add(it) }
+        }
+        fileCallback?.onReceiveValue(uris.toTypedArray())
+        fileCallback = null
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("window.onAndroidBack ? window.onAndroidBack() : false") { r ->
+            if (r != "true") super.onBackPressed()
+        }
+    }
+
+    private fun photoDir(): File = File(filesDir, "photos").apply { mkdirs() }
+
+    /** Functions the screens (JavaScript) can call. */
+    inner class Bridge {
+        private val c get() = this@MainActivity
+
+        @JavascriptInterface fun load(): String = Store.raw(c)
+        @JavascriptInterface fun save(json: String) = Store.write(c, json)
+        @JavascriptInterface fun ready(): String { val js = pendingOpen ?: ""; pendingOpen = null; return js }
+
+        // lecture app time
+        @JavascriptInterface fun hasUsageAccess(): Boolean = Usage.hasAccess(c)
+        @JavascriptInterface fun lectureMinutes(pkg: String): Int = Usage.minutesToday(c, pkg)
+
+        // permissions and settings screens
+        @JavascriptInterface fun blockerOn(): Boolean = BlockService.isOn(c)
+        @JavascriptInterface fun notifOn(): Boolean =
+            Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        @JavascriptInterface fun openSettings(which: String) {
+            runOnUiThread {
+                val i = when (which) {
+                    "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                    "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    "notif" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                }
+                try { startActivity(i) } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }
+        }
+
+        /** Apps you can choose to block (anything with a home-screen icon). */
+        @JavascriptInterface fun listApps(): String {
+            val pm = packageManager
+            val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val out = JSONArray()
+            pm.queryIntentActivities(i, 0)
+                .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+                .distinctBy { it.first }
+                .filter { it.first != packageName }
+                .sortedBy { it.second.lowercase() }
+                .forEach { out.put(JSONObject().put("pkg", it.first).put("label", it.second)) }
+            return out.toString()
+        }
+
+        // unlock codes from the Claude study page
+        @JavascriptInterface fun secret(): String = Store.secret(c)
+        @JavascriptInterface fun checkCode(code: String): Boolean =
+            code.trim() == Codes.forDate(Store.secret(c), Store.today())
+
+        // focus timer
+        @JavascriptInterface fun startTimer(focus: Int, brk: Int, subject: String) =
+            TimerService.start(c, focus, brk, subject)
+        @JavascriptInterface fun stopTimer() = TimerService.stop(c)
+        @JavascriptInterface fun timerState(): String {
+            val p = Store.timerPrefs(c)
+            val end = p.getLong("endAt", 0)
+            val running = p.getBoolean("running", false) && end > System.currentTimeMillis()
+            return JSONObject().put("running", running).put("endAt", end)
+                .put("kind", p.getString("kind", "focus")).put("subject", p.getString("subject", ""))
+                .put("len", p.getInt("len", 25)).toString()
+        }
+        @JavascriptInterface fun takePomos(): String = Store.takePomos(c)
+
+        // notes photos
+        @JavascriptInterface fun savePhoto(name: String, b64: String): String {
+            val f = File(photoDir(), name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+            f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+            return "file://" + f.absolutePath
+        }
+        @JavascriptInterface fun deletePhoto(url: String) {
+            val f = File(url.removePrefix("file://"))
+            if (f.parentFile == photoDir()) f.delete()
+        }
+        @JavascriptInterface fun photoBase64(url: String): String {
+            val f = File(url.removePrefix("file://"))
+            return if (f.parentFile == photoDir() && f.exists())
+                Base64.encodeToString(f.readBytes(), Base64.NO_WRAP) else ""
+        }
+
+        @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)
+
+        @JavascriptInterface fun openUrl(url: String) {
+            runOnUiThread {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {}
+            }
+        }
+
+        @JavascriptInterface fun openApp(pkg: String) {
+            runOnUiThread {
+                packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
+            }
+        }
+
+        /** Leave the block screen: go to the home screen, not back to the blocked app. */
+        @JavascriptInterface fun goHome() {
+            runOnUiThread {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+
+    companion object { const val PICK = 7 }
+}
