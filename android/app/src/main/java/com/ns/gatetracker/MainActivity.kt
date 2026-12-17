@@ -194,6 +194,44 @@ class MainActivity : Activity() {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("GATE Tracker", text))
         }
 
+        // study blocks the Claude study page put in Google Calendar (they carry a [GT:KEY] tag)
+        @JavascriptInterface fun calendarOk(): Boolean =
+            checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        @JavascriptInterface fun askCalendar() {
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 2) }
+        }
+        @JavascriptInterface fun calendarEvents(daysBack: Int, daysAhead: Int): String {
+            val out = JSONArray()
+            if (!calendarOk()) return out.toString()
+            val day = 86_400_000L
+            val cal = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val from = cal.timeInMillis - daysBack * day
+            val to = cal.timeInMillis + daysAhead * day
+            val uri = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+                android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, to)
+            }.build()
+            val cols = arrayOf(android.provider.CalendarContract.Instances.TITLE,
+                android.provider.CalendarContract.Instances.DESCRIPTION,
+                android.provider.CalendarContract.Instances.BEGIN,
+                android.provider.CalendarContract.Instances.END)
+            try {
+                contentResolver.query(uri, cols, null, null,
+                    android.provider.CalendarContract.Instances.BEGIN + " ASC")?.use { c ->
+                    while (c.moveToNext()) {
+                        val desc = c.getString(1) ?: ""
+                        val tag = Regex("\\[GT:([A-Z]+)]").find(desc)?.groupValues?.get(1) ?: continue
+                        out.put(JSONObject().put("title", c.getString(0) ?: "").put("key", tag)
+                            .put("begin", c.getLong(2)).put("end", c.getLong(3))
+                            .put("tasks", desc.substringBefore("[GT:").trim()))
+                    }
+                }
+            } catch (e: Exception) {}
+            return out.toString()
+        }
+
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)
 
         @JavascriptInterface fun openUrl(url: String) {
