@@ -62,6 +62,19 @@ class TimerService : Service() {
             }
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ onEnd() }, maxOf(0, end - System.currentTimeMillis()))
+        handler.postDelayed(refresh, 30_000)
+    }
+
+    /** Moves the progress bar along; the countdown itself is drawn by the system. */
+    private val refresh: Runnable = object : Runnable {
+        override fun run() {
+            val p = Store.timerPrefs(this@TimerService)
+            val end = p.getLong("endAt", 0)
+            if (!p.getBoolean("running", false) || end <= System.currentTimeMillis()) return
+            getSystemService(android.app.NotificationManager::class.java).notify(Notif.TIMER_ID,
+                ongoing(p.getString("kind", "focus") ?: "focus", p.getString("subject", "") ?: "", end))
+            handler.postDelayed(this, 30_000)
+        }
     }
 
     private fun onEnd() {
@@ -93,8 +106,17 @@ class TimerService : Service() {
         val stop = PendingIntent.getService(this, 31,
             Intent(this, TimerService::class.java).setAction(ACT_STOP), PendingIntent.FLAG_IMMUTABLE)
         val title = if (kind == "focus") "Focus · ${subject.ifEmpty { "Study" }}" else "Break"
+        val totalSec = Store.timerPrefs(this).getInt("len", 25) * 60
+        val leftSec = ((end - System.currentTimeMillis()) / 1000).toInt().coerceIn(0, totalSec)
+        // Ask Android 16+ to promote this to a Live Update (status bar chip + lock screen).
+        // Older phones ignore the extra and show a normal notification.
+        val extras = android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) }
         return Notif.builder(this, Notif.CH_TIMER)
             .setContentTitle(title)
+            .setContentText(if (kind == "focus") "Stay on it. Break comes by itself." else "Stand up, drink water.")
+            .setProgress(totalSec, totalSec - leftSec, false)
+            .addExtras(extras)
+            .setCategory(Notification.CATEGORY_PROGRESS)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setWhen(end)
