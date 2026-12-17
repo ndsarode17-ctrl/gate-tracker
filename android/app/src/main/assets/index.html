@@ -912,7 +912,7 @@ function renderSettings() {
   </div>
   <div class="label">Phone permissions</div><div class="group">
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['app','App info',null]]
-      .map(([k,l,ok]) => `<button class="item" onclick="Android.openSettings('${k}')"><div class="tx"><b>${l}</b>${ok===null?'<span>Use this to allow restricted settings if Samsung blocks the toggle</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
+      .map(([k,l,ok]) => `<button class="item" onclick="Android.openSettings('${k}')"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
   </div>
   <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:8px">GATE Tracker 1.0</div>`;
   $('#v-settings').innerHTML = html;
