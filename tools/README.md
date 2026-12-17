@@ -1,0 +1,10 @@
+# Release notes for Claude
+
+- Each push builds `GateTracker.apk` (GitHub Actions) and publishes it as a release here.
+- To show "Update available" in the apps, copy the APK into the downloads repo `ndsarode17-ctrl/ndsarode-apps`
+  (`apks/` + `latest.json`) with `tools/publish.sh` (needs that repo cloned to /home/claude/ndsarode-apps):
+  - GATE Tracker: `tools/publish.sh gate-tracker GateTracker.apk com.ns.gatetracker 0 "notes"`
+  - Laptop Guard: `tools/publish.sh laptop-guard LaptopGuard.apk com.ns.laptopguard 100 "notes"`
+- versionCode = build run number (+100 for Laptop Guard).
+- Claude study page (AI notes, quizzes, weekly plan, Google Calendar): https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY
+  It writes study blocks to Google Calendar tagged `[GT:KEY]`; the app reads them from the phone calendar.
