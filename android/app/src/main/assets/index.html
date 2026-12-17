@@ -64,6 +64,14 @@
   textarea { border-radius:22px; padding:16px 20px; height:auto; min-height:96px; resize:none; line-height:1.45; }
   input::placeholder, textarea::placeholder { color:var(--dim); }
   input:focus, textarea:focus { box-shadow:inset 0 0 0 1px #3A3A3D; }
+  select { appearance:none; background-image:linear-gradient(45deg,transparent 50%,#8D8D92 50%),linear-gradient(135deg,#8D8D92 50%,transparent 50%);
+    background-position:calc(100% - 24px) 25px,calc(100% - 18px) 25px; background-size:6px 6px; background-repeat:no-repeat; padding-right:44px; color:#fff; }
+  select.sm { height:40px; border-radius:20px; width:auto; font-size:14px; background-position:calc(100% - 20px) 17px,calc(100% - 14px) 17px; padding:0 36px 0 14px; }
+  .modepill { display:inline-flex; background:var(--s2); border-radius:22px; padding:3px; gap:3px; align-self:flex-start; }
+  .modepill button { height:36px; border:0; border-radius:18px; background:transparent; color:var(--muted); font-size:13.5px; padding:0 14px; font-weight:500; }
+  .modepill button.on { background:#fff; color:#000; }
+  .stepno { width:26px; height:26px; border-radius:50%; background:var(--s2); display:inline-grid; place-items:center; font-size:12.5px; color:var(--muted); flex:none; }
+  .stepno.done { background:#fff; color:#000; }
   input[type=time], input[type=date] { width:auto; height:40px; border-radius:20px; padding:0 14px; font-size:14px; color-scheme:dark; }
 
   .card { background:var(--s1); border-radius:26px; padding:20px; box-shadow:inset 0 0 0 1px var(--line); }
@@ -148,10 +156,10 @@
   .addph { aspect-ratio:1; border-radius:12px; border:0; background:var(--s2); display:grid; place-items:center; color:var(--muted); }
   .empty { color:var(--dim); text-align:center; padding:22px 0; font-size:14px; }
 
-  nav { display:flex; justify-content:space-between; padding:8px 14px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); }
+  nav { display:flex; justify-content:space-between; padding:8px 6px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); }
   nav button { flex:1; border:0; background:transparent; color:var(--dim); display:flex; flex-direction:column; align-items:center; gap:5px;
-    position:relative; font-size:11.5px; padding:0; }
-  nav button .nb { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; box-shadow:inset 0 0 0 1px #1A1A1C; transition:background .2s, color .2s; }
+    position:relative; font-size:11px; padding:0; min-width:0; }
+  nav button .nb { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; box-shadow:inset 0 0 0 1px #1A1A1C; transition:background .2s, color .2s; }
   nav button svg.i { width:21px; height:21px; }
   nav button.active { color:#fff; }
   nav button.active .nb { background:#fff; color:#000; box-shadow:none; }
@@ -205,8 +213,10 @@
 <main>
   <!-- TODAY -->
   <section class="view active" id="v-today"></section>
+  <section class="view" id="v-learn"></section>
+  <section class="view" id="v-quiz"></section>
   <!-- PLAN -->
-  <section class="view" id="v-plan"></section>
+
   <!-- FOCUS -->
   <section class="view" id="v-focus"></section>
   <!-- NOTES -->
@@ -216,10 +226,11 @@
 </main>
 
 <nav>
-  <button data-tab="today" class="active" aria-label="Today"><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/></svg></span>Today<span class="rdot"></span></button>
-  <button data-tab="plan" aria-label="Plan"><span class="nb"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Plan</button>
-  <button data-tab="focus" aria-label="Focus"><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.3 1.8M9.5 2.8h5"/></svg></span>Focus</button>
-  <button data-tab="notes" aria-label="Notes and revision"><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg></span>Revision<span class="rdot"></span></button>
+  <button data-tab="today" class="active" aria-label="Tracker"><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/></svg></span>Tracker<span class="rdot"></span></button>
+  <button data-tab="learn" aria-label="Learn"><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5C6 5 9 5 12 6.8 15 5 18 5 20.5 6.5V18c-2.5-1.5-5.5-1.5-8.5.3-3-1.8-6-1.8-8.5-.3z"/><path d="M12 6.8v11.5"/></svg></span>Learn</button>
+  <button data-tab="notes" aria-label="Revise"><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.5-1.5M5 4v3.5h3.5M5 16a7.5 7.5 0 0 0 13.5 1.5M19 20v-3.5h-3.5"/></svg></span>Revise<span class="rdot"></span></button>
+  <button data-tab="quiz" aria-label="Quiz"><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8h0"/></svg></span>Quiz</button>
+  <button data-tab="focus" aria-label="Timer"><span class="nb"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.3 1.8M9.5 2.8h5"/></svg></span>Timer</button>
   <button data-tab="settings" aria-label="Settings"><span class="nb"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>Settings</button>
 </nav>
 
@@ -373,16 +384,21 @@ function revisionState(d) {
   }
   return { due, open, done: open === 0 };
 }
+// revision counts only on days something was due (online from the study page, or offline topics)
+function revInfo(d) {
+  const off = revisionState(d), on = (S.status && S.status[d]) || null;
+  const due = off.due + (on ? on.left + on.done : 0), left = off.open + (on ? on.left : 0);
+  return { applies: due > 0, due, left, done: due > 0 && left === 0 };
+}
 function habits(d) {
-  const x = S.days[d] || {};
-  return {
-    lecture: lectureDone(d),
-    notes: !!x.unlocked && x.unlocked !== 'skip',
-    revision: revisionState(d).done,
-    maths: !!x.maths,
-  };
+  const x = S.days[d] || {}, r = revInfo(d);
+  const h = { lecture: lectureDone(d), notes: !!x.unlocked && x.unlocked !== 'skip' };
+  if (r.applies) h.revision = r.done;
+  h.maths = !!x.maths;
+  return h;
 }
 const score = d => Object.values(habits(d)).filter(Boolean).length;
+const total = d => Object.keys(habits(d)).length;
 function streak() {
   let n = 0, d = todayStr();
   const ok = d => { const x = S.days[d]; return x && x.unlocked && x.unlocked !== 'skip'; };
@@ -415,12 +431,18 @@ function pullCalendar() {
   if (!A || !A.calendarOk()) return;
   try {
     const cal = {};
+    const status = {};
     for (const e of JSON.parse(A.calendarEvents(7, 45))) {
       const b = new Date(e.begin), en = new Date(e.end), d = ymd(b);
+      if (e.key === 'STATUS') {   // daily revision status written by the study page
+        const left = +((e.title.match(/(\d+) to revise/) || [])[1] || 0), done = +((e.title.match(/(\d+) done/) || [])[1] || 0);
+        status[d] = { left, done, lines: (e.tasks || '').split('\n').map(x => x.replace(/^•\s*/, '').trim()).filter(Boolean) };
+        continue;
+      }
       (cal[d] = cal[d] || []).push({ key:e.key, title:e.title.replace(/^GATE · /,''), tasks:e.tasks,
         s:pad(b.getHours())+':'+pad(b.getMinutes()), e:pad(en.getHours())+':'+pad(en.getMinutes()) });
     }
-    S.cal = cal;
+    S.cal = cal; S.status = status;
   } catch(e) {}
 }
 function pullPhone() {
@@ -471,8 +493,10 @@ function ringSvg(frac, size, stroke, color) {
 
 /* ---------------- tabs ---------------- */
 let tab = 'today';
-const TITLES = { today:'Today', plan:'Plan', focus:'Focus', notes:'Revision', settings:'Settings' };
+const TITLES = { today:'Tracker', learn:'Learn', notes:'Revise', quiz:'Quiz', focus:'Timer', settings:'Settings' };
+let trkMode = 'day';
 function openTab(t) {
+  if (t === 'plan') { t = 'today'; trkMode = 'cal'; }
   if (!TITLES[t]) t = 'today';
   tab = t;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
@@ -490,8 +514,8 @@ function render() {
     ? (t < st.startDate ? 'Plan starts '+esc(nice(st.startDate)) : (s ? s+' day streak' : 'No streak yet. Check in tonight to start one.'))
     : '';
   document.querySelector('nav [data-tab=today]').classList.toggle('flag', locked());
-  document.querySelector('nav [data-tab=notes]').classList.toggle('flag', dueTopics().length > 0);
-  ({ today:renderToday, plan:renderPlan, focus:renderFocus, notes:renderNotes, settings:renderSettings })[tab]();
+  document.querySelector('nav [data-tab=notes]').classList.toggle('flag', revInfo(t).left > 0);
+  ({ today:renderToday, learn:renderLearn, quiz:renderQuiz, focus:renderFocus, notes:renderNotes, settings:renderSettings })[tab]();
 }
 
 /* ---------------- TODAY ---------------- */
@@ -505,9 +529,9 @@ function permIssues() {
   return out;
 }
 function renderToday() {
-  const t = todayStr(), st = set(), x = S.days[t] || {}, p = planOf(t), h = habits(t);
-  const due = dueTopics(), sk = skipsThisWeek();
-  let html = '';
+  const t = todayStr(), st = set(), x = S.days[t] || {}, sk = skipsThisWeek();
+  let html = `<div class="seg"><button class="${trkMode==='day'?'on':''}" onclick="trkMode='day'; render()">Today</button><button class="${trkMode==='cal'?'on':''}" onclick="trkMode='cal'; render()">Calendar</button></div>`;
+  if (trkMode === 'cal') { $('#v-today').innerHTML = html + '<div id="trkBody" style="display:flex;flex-direction:column;gap:12px"></div>'; renderPlan('#trkBody'); return; }
 
   html += updateCard();
   const perms = permIssues();
@@ -516,8 +540,8 @@ function renderToday() {
       `<button class="item" onclick="${k==='calendar' ? 'Android.askCalendar()' : `Android.openSettings('${k}')`}"><div class="ic red">${IC.warn}</div><div class="tx"><b>${a}</b><span>${b}</span></div>${IC.chev}</button>`).join('') + `</div>`;
   }
 
-  // plan
-  const sub = p.key ? SUBJ[p.key] : null;
+  // plan + study blocks
+  const p = planOf(t), sub = p.key ? SUBJ[p.key] : null;
   const blocks = (S.cal && S.cal[t]) || [];
   const nowM = new Date().getHours()*60 + new Date().getMinutes(), mins = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
   html += `<div class="card"><div class="eyebrow">${sub ? `<span class="sd" style="background:${sub.color}"></span>` : ''}Today's plan${p.ai ? ' · by Claude' : ''}</div>
@@ -526,17 +550,19 @@ function renderToday() {
       return `<div class="item" style="min-height:54px;${done?'opacity:.45':''}"><div class="tx"><b>${esc(b.title)}</b>${b.tasks ? `<span>${esc(b.tasks.split('\n').slice(0,2).join(' · '))}</span>` : ''}</div>
         <span class="end num" style="${live?'color:#fff':''}">${live ? '<span class="rdot" style="margin-right:6px"></span>' : ''}${esc(b.s)}–${esc(b.e)}</span></div>`; }).join('')}</div>` : ''}</div>`;
 
-  const xt = S.days[t] || {}, dueN = revisionState(t);
+  // targets, in the order you do them; each opens its tab
+  const h = habits(t), r = revInfo(t);
   const tg = [
-    ['Lecture', `${Math.min(xt.lectureMin||0, st.targetMin)}/${st.targetMin} min`, h.lecture],
-    ['Notes', h.notes ? 'Done' : '1 check-in', h.notes],
-    ['Revision', dueN.due ? `${dueN.due-dueN.open}/${dueN.due}` : 'None due', h.revision],
-    ['Maths', xt.maths ? `${xt.maths.score}/10` : 'Do 10', h.maths],
+    ['1', 'Lecture', `${Math.min(x.lectureMin||0, st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
+    ['2', 'Notes', 'Check in', h.notes, 'learn'],
   ];
-  html += `<div class="label">Today's targets <span class="num">${score(t)}/4</span></div>
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${tg.map(([a,b,ok]) =>
-      `<div style="background:${ok?'#fff':'var(--s1)'};color:${ok?'#000':'#fff'};border-radius:20px;padding:12px 6px;text-align:center;box-shadow:inset 0 0 0 1px var(--line)">
-        <div style="font-size:12px;${ok?'':'color:var(--muted)'}">${a}</div><div class="num" style="font-weight:600;font-size:14px;margin-top:4px">${ok ? '✓' : esc(b)}</div></div>`).join('')}</div>`;
+  if (r.applies) tg.push(['3', 'Revise', `${r.due - r.left}/${r.due}`, h.revision, 'notes']);
+  tg.push([String(tg.length+1), 'Maths', x.maths ? `${x.maths.score}/10` : 'Do 10', h.maths, 'quiz']);
+  html += `<div class="label">Today's targets <span class="num">${score(t)}/${total(t)}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(${tg.length},minmax(0,1fr));gap:8px">${tg.map(([n,a,b,ok,go]) =>
+      `<button onclick="openTab('${go}')" style="border:0;background:${ok?'#fff':'var(--s1)'};color:${ok?'#000':'#fff'};border-radius:20px;padding:12px 6px;text-align:center;box-shadow:inset 0 0 0 1px var(--line)">
+        <div style="font-size:12px;${ok?'':'color:var(--muted)'}">${n}. ${a}</div><div class="num" style="font-weight:600;font-size:14px;margin-top:4px">${ok ? '✓' : esc(b)}</div></button>`).join('')}</div>`;
+  if (!r.applies) html += `<div class="w" style="color:var(--dim);font-size:12.5px;padding:0 4px">No revision today: nothing is due yet.</div>`;
 
   // lock status
   if (t >= st.startDate && st.blockOn) {
@@ -546,40 +572,58 @@ function renderToday() {
         <div class="tx"><b>Apps unlocked for today</b><span>${how}</span></div></div></div>`;
     } else {
       html += `<div class="card redc"><div class="eyebrow"><span class="rdot"></span>${locked() ? 'Blocked apps are locked' : 'Blocking starts at '+esc(st.blockFrom)}</div>
-        <h3>Check in to unlock</h3><div class="w">Upload today's notes photos here, or on your Claude study page for AI notes and then enter its code.${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
-        <div class="actions"><button class="pill white grow" onclick="openCheckin()">Check in</button>
+        <h3>Check in to unlock</h3><div class="w">Finish target 2 (notes check-in) in Learn.${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
+        <div class="actions"><button class="pill white grow" onclick="openTab('learn')">Go to Learn</button>
         <button class="pill sm" onclick="openSkip()">Skip</button></div></div>`;
     }
   }
-
-  // habits
-  const lm = x.lectureMin || 0, target = st.targetMin;
-  html += `<div class="label">Daily habits</div><div class="group">
-    <button class="item" onclick="lectureSheet()"><div class="ic ${h.lecture?'done':''}">${h.lecture?IC.check:IC.play}</div>
-      <div class="tx"><b>Lecture</b><span class="num">${x.lectureManual ? 'Watched on laptop' : `${esc(st.lectureLabel)} · ${lm}/${target} min`}</span>
-      ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/target*100)}%"></div></div>`}</div>${IC.chev}</button>
-    <button class="item" onclick="${h.notes ? `openTab('notes')` : 'openCheckin()'}"><div class="ic ${h.notes?'done':''}">${h.notes?IC.check:IC.cam}</div>
-      <div class="tx"><b>Notes check-in</b><span>${h.notes ? (x.topicsToday||0)+' topic'+((x.topicsToday||0)===1?'':'s')+' logged' : 'Photos of today\'s notes'}</span></div>${IC.chev}</button>
-    <button class="item" onclick="openTab('notes')"><div class="ic ${h.revision?'done':''}">${h.revision?IC.check:IC.book}</div>
-      <div class="tx"><b>Revision</b><span>${due.length ? due.length+' topic'+(due.length>1?'s':'')+' due' : 'Nothing due'}</span></div>${IC.chev}</button>
-    <button class="item" onclick="${x.maths ? '' : 'startDrill()'}"><div class="ic ${h.maths?'done':''}">${h.maths?IC.check:IC.calc}</div>
-      <div class="tx"><b>Maths practice</b><span>${x.maths ? `${x.maths.score}/${x.maths.total} in ${Math.round(x.maths.ms/1000)}s` : '10 quick calculations, about 3 min'}</span></div>${x.maths ? '' : IC.chev}</button>
-  </div>`;
 
   // week
   html += `<div class="label">This week</div><div class="card"><div class="week">`;
   for (let i = 6; i >= 0; i--) {
     const d = addDays(t,-i), dd = parse(d), xx = S.days[d] || {};
-    const sc = d >= st.startDate ? score(d) : 0;
+    const sc = d >= st.startDate ? score(d) / total(d) * 4 : 0;
     html += `<div class="wd ${i===0?'today':''} ${xx.unlocked==='skip'?'skip':''}">${DOW[dd.getDay()][0]}
-      <div class="ring">${ringSvg(sc/4, 34, 3, xx.unlocked==='skip' ? '#EB1C24' : '#fff')}<span class="num">${dd.getDate()}</span></div></div>`;
+      <div class="ring">${ringSvg(sc/4, 34, 3, xx.unlocked==='skip' ? '#EB1C24' : sc >= 4 ? '#5FCB8A' : '#fff')}<span class="num">${dd.getDate()}</span></div></div>`;
   }
   html += `</div></div>`;
-
-  if (x.focusMin) html += `<div class="note" style="color:var(--muted);text-align:center;font-size:13px">${x.focusMin} min focused today · ${x.pomos} session${x.pomos>1?'s':''}</div>`;
+  if (x.focusMin) html += `<div class="w" style="color:var(--muted);text-align:center;font-size:13px">${x.focusMin} min focused today · ${x.pomos} session${x.pomos>1?'s':''}</div>`;
   $('#v-today').innerHTML = html;
 }
 
+/* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
+function openStudy(sect) { A && A.openUrl(set().studyUrl + '#' + sect); }
+function renderLearn() {
+  const st = set(), t = todayStr(), x = S.days[t] || {}, h = habits(t), lm = x.lectureMin || 0;
+  let html = `<div class="modepill"><button class="${st.offline?'':'on'}" onclick="set().offline=false; save(); render()">${IC.spark.replace('class="i"','class="i" style="width:15px;height:15px;display:inline;vertical-align:-3px"')} AI notes</button>
+    <button class="${st.offline?'on':''}" onclick="set().offline=true; save(); render()">Offline mode</button></div>`;
+  // step 1
+  html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.lecture?'done':''}">${h.lecture?'✓':'1'}</span>Watch today's lecture</div>
+    <h3 class="num">${x.lectureManual ? 'Watched on laptop' : `${lm} / ${st.targetMin} min`}</h3>
+    ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/st.targetMin*100)}%"></div></div>`}
+    <div class="group" style="margin-top:14px;background:#0A0A0B">
+      <button class="item" onclick="A && A.openApp(set().lectureApp)"><div class="tx"><b>Open ${esc(st.lectureLabel)}</b><span>Time there counts automatically</span></div>${IC.chev}</button>
+      <div class="item"><div class="tx"><b>Watched on laptop</b><span>Counts the lecture as done today</span></div>
+        <button class="sw ${x.lectureManual?'on':''}" onclick="day(todayStr()).lectureManual=!day(todayStr()).lectureManual; save(); render()"></button></div>
+      ${st.offline ? '' : `<button class="item" onclick="openStudy('learn')"><div class="tx"><b>Before the lecture</b><span>5 questions to keep in mind (study page)</span></div>${IC.chev}</button>`}
+    </div></div>`;
+  // step 2
+  html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.notes?'done':''}">${h.notes?'✓':'2'}</span>Check in today's notes</div>`;
+  if (h.notes) {
+    html += `<h3>Done${x.checkinAt ? ' at ' + esc(x.checkinAt) : ''}</h3><div class="w">Apps are unlocked. Add more notes any time.</div>`;
+  }
+  if (!st.offline) {
+    html += `${h.notes ? '' : '<h3>Upload on the study page</h3>'}<div class="w">Claude reads your photos and makes keywords, notes and quiz questions, then gives you a 6-digit code.</div>
+      <div class="actions"><button class="pill white grow" onclick="openStudy('learn')">${IC.spark} Open study page</button></div>
+      ${h.notes ? '' : `<div class="inrow" style="display:flex;gap:8px;margin-top:12px"><input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Code" style="text-align:center;letter-spacing:.2em">
+        <button class="pill" style="flex:none" onclick="submitCode()">Unlock</button></div>`}</div>`;
+  } else {
+    html += `${h.notes ? '' : '<h3>Check in here</h3>'}<div class="w">Offline mode: your photos stay on the phone and revision uses simple self-checks, no AI.</div></div><div id="ciBox" style="display:flex;flex-direction:column;gap:12px"></div>`;
+  }
+  if (!h.notes && locked()) html += `<button class="pill ghost" style="color:var(--red)" onclick="openSkip()">Can't study today? Skip with a reason</button>`;
+  $('#v-learn').innerHTML = html;
+  if (st.offline) { if (!ci) newCi(); renderCheckin(); }
+}
 function lectureSheet() {
   const st = set(), x = day(todayStr());
   sheet(`<h2>Lecture</h2>
@@ -591,29 +635,25 @@ function lectureSheet() {
 
 /* ---------------- CHECK-IN ---------------- */
 let ci = null;
-function openCheckin() {
-  const p = planOf(todayStr());
-  ci = { subject: (p.key && p.key !== 'REV') ? p.key : 'GATE', topics:[], files:[], gateName:'' };
-  renderCheckin();
-}
+function newCi() { const p = planOf(todayStr()); ci = { subject: (p.key && p.key !== 'REV' && SUBJ[p.key]) ? p.key : 'GATE', topics:[], files:[], gateName:'' }; }
+function openCheckin() { closeSheet(); openTab('learn'); }
 function renderCheckin() {
-  const st = set(), sub = SUBJ[ci.subject];
-  sheet(`<h2>Check in</h2>
-    <div class="w">Pick the subject, write what you covered, and add photos of your notes. Each topic gets revision reminders after 1, 3, 7, 14 and 30 days.</div>
-    ${st.studyUrl ? `<button class="pill" onclick="A && A.openUrl(set().studyUrl)">${IC.spark} Use Claude study page instead</button>` : ''}
-    <div class="label">Subject</div>
-    <div class="chips">${PLAN_SUBJ.map(k => `<button class="chip ${k===ci.subject?'on':''}" onclick="ci.subject='${k}'; renderCheckin()"><span class="sd" style="background:${SUBJ[k].color}"></span>${SUBJ[k].short}</button>`).join('')}</div>
-    ${ci.subject==='GATE' ? `<input id="ciGate" placeholder="Which GATE subject? (e.g. Fluid Mechanics)" value="${esc(ci.gateName)}" oninput="ci.gateName=this.value">` : ''}
-    <div class="label">Topics covered</div>
-    ${sub.units.length ? `<div class="chips">${sub.units.map((u,i) => `<button class="chip" onclick="addTopic(${JSON.stringify(u).replace(/"/g,'&quot;')})">${i+1}. ${esc(u)}</button>`).join('')}</div>` : ''}
-    <div class="inrow" style="display:flex;gap:8px"><input id="ciTopic" placeholder="Type a topic, then +" onkeydown="if(event.key==='Enter')addTopic(this.value)">
-      <button class="pill" style="width:56px;padding:0;flex:none" onclick="addTopic($('#ciTopic').value)">${IC.plus}</button></div>
-    ${ci.topics.length ? `<div class="group">${ci.topics.map((t,i) => `<div class="item"><div class="tx"><b>${esc(t)}</b></div><button class="pill ghost sm" onclick="ci.topics.splice(${i},1); renderCheckin()">Remove</button></div>`).join('')}</div>` : ''}
+  const box = $('#ciBox'); if (!box) return;
+  if (!ci) newCi();
+  const sub = SUBJ[ci.subject];
+  box.innerHTML = `<div class="group">
+      <div class="item"><div class="tx"><b>Subject</b></div>
+        <select class="sm" onchange="ci.subject=this.value; ci.topics=[]; renderCheckin()">${PLAN_SUBJ.map(k => `<option value="${k}" ${k===ci.subject?'selected':''}>${SUBJ[k].short}</option>`).join('')}</select></div>
+      ${ci.subject==='GATE' ? `<div class="item"><input id="ciGate" placeholder="Which GATE subject? (e.g. Fluid Mechanics)" value="${esc(ci.gateName)}" oninput="ci.gateName=this.value"></div>` : ''}
+      ${sub.units.length ? `<div class="item"><select style="width:100%" onchange="if(this.value!=='')addTopic(SUBJ[ci.subject].units[+this.value])"><option value="">Add a syllabus unit…</option>${sub.units.map((u,i) => `<option value="${i}">Unit ${i+1}: ${esc(u)}</option>`).join('')}</select></div>` : ''}
+      <div class="item" style="gap:8px"><input id="ciTopic" placeholder="Or type a topic" onkeydown="if(event.key==='Enter')addTopic(this.value)">
+        <button class="pill" style="width:56px;padding:0;flex:none" onclick="addTopic($('#ciTopic').value)">${IC.plus}</button></div>
+    </div>
+    ${ci.topics.length ? `<div class="label">Topics covered</div><div class="group">${ci.topics.map((t,i) => `<div class="item"><div class="tx"><b>${esc(t)}</b></div><button class="pill ghost sm" onclick="ci.topics.splice(${i},1); renderCheckin()">Remove</button></div>`).join('')}</div>` : ''}
     <div class="label">Notes photos <span>${ci.files.length}</span></div>
     <div class="thumbs">${ci.files.map(f => `<img src="${f.prev}" alt="">`).join('')}
       <label class="addph">${IC.cam}<input type="file" accept="image/*" multiple style="display:none" onchange="pickPhotos(this.files)"></label></div>
-    <button class="pill white" id="ciGo" onclick="submitCheckin()" ${ci.topics.length && ci.files.length ? '' : 'disabled'}>Check in</button>
-    <button class="pill ghost" onclick="closeSheet(); openCode()">I have a code from the study page</button>`);
+    <button class="pill white" id="ciGo" onclick="submitCheckin()" ${ci.topics.length && ci.files.length ? '' : 'disabled'}>${ci.topics.length && ci.files.length ? 'Check in' : 'Add a topic and a photo first'}</button>`;
 }
 function addTopic(v) {
   v = (v||'').trim(); if (!v) return;
@@ -661,7 +701,7 @@ function submitCheckin() {
   const x = day(t);
   x.topicsToday = (x.topicsToday||0) + ci.topics.length;
   if (!x.unlocked || x.unlocked === 'skip') { x.unlocked = 'photos'; x.checkinAt = pad(now.getHours())+':'+pad(now.getMinutes()); }
-  save(true); closeSheet(); toast('Checked in. Apps unlocked'); render();
+  newCi(); save(true); closeSheet(); toast('Checked in. Apps unlocked'); render();
 }
 
 function openCode() {
@@ -706,7 +746,7 @@ function hideBlock() { $('#block').classList.remove('show'); }
 
 /* ---------------- PLAN (calendar) ---------------- */
 let calMonth = null;
-function renderPlan() {
+function renderPlan(target) {
   const st = set(), t = todayStr();
   if (!calMonth) { const s = t < st.startDate ? st.startDate : t; calMonth = s.slice(0,7); }
   const [y, m] = calMonth.split('-').map(Number);
@@ -723,7 +763,7 @@ function renderPlan() {
     html += `<button class="cell ${d===t?'today':''} ${d<t?'past':''} ${x.unlocked==='skip'?'skip':''} ${green?'green':(p.type==='rev'?'rev':'')}" onclick="daySheet('${d}')">
       ${tag ? `<span class="tag">${tag}</span>` : ''}${p.ai ? '<span class="ai">✦</span>' : ''}<span class="num">${dd}</span>
       <span class="sb" style="background:${p.key ? SUBJ[p.key].color : 'transparent'}"></span>
-      <span class="dots">${sc ? Object.values(sc).map(v => `<i class="${v?'on':''}"></i>`).join('') : '<i></i><i></i><i></i><i></i>'}</span></button>`;
+      <span class="dots">${sc ? Object.values(sc).map(v => `<i class="${v?'on':''}"></i>`).join('') : '<i></i><i></i><i></i>'}</span></button>`;
   }
   html += `</div><div class="legend">${['BEE','SA','GEO','SUR','AI'].map(k => `<span><i style="background:${SUBJ[k].color}"></i>${SUBJ[k].short}</span>`).join('')}<span><i style="background:#E77FB3"></i>Revision day</span><span>✦ = Claude's plan</span><span><i style="background:#5FCB8A"></i>All targets hit</span></div>`;
 
@@ -734,7 +774,7 @@ function renderPlan() {
     <div class="item"><div class="ic">3</div><div class="tx"><b>Sem IV</b><span>From ${esc(nice(st.semStart))} · College, then GATE after college. ${st.timetable ? 'Using your timetable.' : 'Subject days are a placeholder until your timetable is in.'}</span></div></div>
   </div>
   <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:4px 10px">Dots show the 4 daily targets: lecture, notes, revision, maths. A day turns green when all 4 are done. Claude's weekly plan (✦) comes from your Google Calendar.</div>`;
-  $('#v-plan').innerHTML = html;
+  $(target || '#trkBody').innerHTML = html;
 }
 function moveMonth(n) { const [y,m] = calMonth.split('-').map(Number); const d = new Date(y, m-1+n, 1); calMonth = ymd(d).slice(0,7); render(); }
 function daySheet(d) {
@@ -746,7 +786,7 @@ function daySheet(d) {
     ${(S.cal && S.cal[d] || []).length ? `<div class="group">${S.cal[d].map(b => `<div class="item"><div class="tx"><b>${esc(b.title)}</b>${b.tasks?`<span>${esc(b.tasks)}</span>`:''}</div><span class="end num">${esc(b.s)}–${esc(b.e)}</span></div>`).join('')}</div>` : ''}
     ${d <= t && d >= set().startDate ? `<div class="group">
       ${[['Lecture',h.lecture,x.lectureManual?'On laptop':(x.lectureMin||0)+' min'],['Notes check-in',h.notes,x.unlocked==='skip'?'Skipped':(x.checkinAt||'')],
-        ['Revision',h.revision,''],['Maths practice',h.maths,x.maths?x.maths.score+'/'+x.maths.total:'']]
+        ...(h.revision === undefined ? [] : [['Revision',h.revision,'']]),['Maths practice',h.maths,x.maths?x.maths.score+'/'+x.maths.total:'']]
         .map(([a,ok,e]) => `<div class="item"><div class="ic ${ok?'done':''}">${ok?IC.check:''}</div><div class="tx"><b>${a}</b></div><span class="end">${esc(e)}</span></div>`).join('')}
     </div>` : ''}
     ${x.skipReason ? `<div class="card redc"><div class="eyebrow">Skip reason</div><div class="w" style="color:#fff">${esc(x.skipReason)}</div></div>` : ''}
@@ -803,36 +843,73 @@ function startFocus() {
 }
 
 /* ---------------- NOTES / REVISION ---------------- */
+/* ---------------- REVISE: what to revise today ---------------- */
 function renderNotes() {
-  const due = dueTopics();
+  const t = todayStr(), on = S.status && S.status[t], off = dueTopics();
+  const studied = S.topics.length > 0 || Object.keys(S.status || {}).length > 0;
   let html = '';
-  if (due.length) {
-    html += `<div class="label">Due now</div><div class="group">` + due.map(({tp, r, n}) =>
-      `<button class="item" onclick="reviewSheet('${tp.id}')"><div class="ic" style="color:${SUBJ[tp.subject].color}">${IC.book}</div>
-        <div class="tx"><b>${esc(tp.topic)}</b><span>${SUBJ[tp.subject].short} · revision ${n} of ${tp.reviews.length} · learned ${esc(nice(tp.date))}</span></div>${IC.chev}</button>`).join('') + `</div>`;
-  } else {
-    html += `<div class="card"><h3>Nothing due</h3><div class="w">New topics from your check-ins come back here after 1, 3, 7, 14 and 30 days.</div></div>`;
+  if (!studied) {
+    $('#v-notes').innerHTML = `<div class="card"><h3>Nothing to revise yet</h3>
+      <div class="w">You can only revise what you've learned. After your first notes check-in, each topic comes back here after 1, 3, 7, 14 and 30 days, sooner if your quiz score is low.</div>
+      <div class="actions"><button class="pill white grow" onclick="openTab('learn')">Go to Learn</button></div></div>`;
+    return;
   }
-  // upcoming
-  const t = todayStr(), up = [];
+  const left = (on ? on.left : 0) + off.length, done = on ? on.done : 0;
+  html += `<div class="card"><h3>${left ? left + ' to revise today' : 'All revised for today'}</h3>
+    <div class="w">Each topic: 1. study it from the questions and keywords, writing it from memory in your revision book. 2. Quiz. 3. Your score sets the next date.${done ? ` Done today: ${done}.` : ''}</div></div>`;
+  // AI topics (study page)
+  if (on && on.lines.length) {
+    html += `<div class="label">From your study page</div><div class="group">` + on.lines.map(l => {
+      const m = l.match(/^(.*) \(([^)]+)\)$/), name = m ? m[1] : l, subj = m ? m[2] : '';
+      return `<button class="item" onclick="openStudy('revise')"><div class="ic">${IC.book}</div><div class="tx"><b>${esc(name)}</b><span>${esc(subj)} · study → quiz → score</span></div>${IC.chev}</button>`; }).join('') + `</div>`;
+  } else if (!set().offline) {
+    html += `<div class="group"><button class="item" onclick="openStudy('revise')"><div class="ic">${IC.spark}</div><div class="tx"><b>Open revision on the study page</b><span>${on ? 'Nothing left there today' : 'Shows here after the page syncs to your calendar'}</span></div>${IC.chev}</button></div>`;
+  }
+  // offline topics
+  if (off.length) {
+    html += `<div class="label">Offline topics</div><div class="group">` + off.map(({tp, n}) =>
+      `<button class="item" onclick="reviewSheet('${tp.id}')"><div class="ic" style="color:${SUBJ[tp.subject].color}">${IC.book}</div>
+        <div class="tx"><b>${esc(tp.topic)}</b><span>${SUBJ[tp.subject].short} · revision ${n} · learned ${esc(nice(tp.date))}</span></div>${IC.chev}</button>`).join('') + `</div>`;
+  }
+  const up = [];
   for (const tp of S.topics) { const r = tp.reviews.find(r => !r.done); if (r && r.due > t && r.due <= addDays(t,7)) up.push({tp, r}); }
   if (up.length) {
     up.sort((a,b) => a.r.due < b.r.due ? -1 : 1);
-    html += `<div class="label">Next 7 days</div><div class="group">` + up.slice(0,8).map(({tp,r}) =>
+    html += `<div class="label">Next 7 days (offline)</div><div class="group">` + up.slice(0,8).map(({tp,r}) =>
       `<div class="item"><div class="tx"><b>${esc(tp.topic)}</b><span>${SUBJ[tp.subject].short}</span></div><span class="end">${esc(nice(r.due))}</span></div>`).join('') + `</div>`;
   }
-  // library
-  const counts = {};
-  for (const p of S.photos) counts[p.subject] = (counts[p.subject]||0) + 1;
-  const tcount = {}; for (const tp of S.topics) tcount[tp.subject] = (tcount[tp.subject]||0) + 1;
-  const subs = Object.keys(SUBJ).filter(k => counts[k] || tcount[k]);
-  html += `<div class="label">Notes by subject</div>`;
-  html += subs.length ? `<div class="group">` + subs.map(k =>
-    `<button class="item" onclick="subjectSheet('${k}')"><div class="ic"><span style="width:10px;height:10px;border-radius:50%;background:${SUBJ[k].color}"></span></div>
-      <div class="tx"><b>${SUBJ[k].name}</b><span>${tcount[k]||0} topics · ${counts[k]||0} photos</span></div>${IC.chev}</button>`).join('') + `</div>`
-    : `<div class="empty">Your notes photos will be filed here by subject.</div>`;
+  // notes library
+  const counts = {}; for (const p of S.photos) counts[p.subject] = (counts[p.subject]||0) + 1;
+  const subs = Object.keys(SUBJ).filter(k => counts[k]);
+  html += `<div class="label">Notes</div><div class="group">
+    ${set().offline ? '' : `<button class="item" onclick="openStudy('notes')"><div class="ic">${IC.spark}</div><div class="tx"><b>AI notes by subject</b><span>On the study page</span></div>${IC.chev}</button>`}
+    ${subs.map(k => `<button class="item" onclick="subjectSheet('${k}')"><div class="ic"><span style="width:10px;height:10px;border-radius:50%;background:${SUBJ[k].color}"></span></div>
+      <div class="tx"><b>${SUBJ[k].name}</b><span>${counts[k]} offline photo${counts[k]>1?'s':''}</span></div>${IC.chev}</button>`).join('')}</div>`;
   $('#v-notes').innerHTML = html;
 }
+
+/* ---------------- QUIZ: maths practice + topic quizzes ---------------- */
+function renderQuiz() {
+  const t = todayStr(), x = S.days[t] || {};
+  let html = `<div class="card"><div class="eyebrow"><span class="stepno ${x.maths?'done':''}">${x.maths?'✓':'∑'}</span>Daily maths practice</div>
+    <h3>${x.maths ? `${x.maths.score}/${x.maths.total} in ${Math.round(x.maths.ms/1000)}s` : '10 quick calculations'}</h3>
+    <div class="w">Squares, percentages, fractions, roots and civil unit conversions. About 3 minutes.</div>
+    <div class="actions"><button class="pill ${x.maths?'':'white'} grow" onclick="startDrill()">${x.maths ? 'Practice again' : 'Start'}</button></div></div>`;
+  const hist = [];
+  for (let i = 0; i < 14; i++) { const d = addDays(t,-i), m = (S.days[d]||{}).maths; if (m) hist.push([d, m]); }
+  if (hist.length) {
+    const avg = Math.round(hist.reduce((a,[,m]) => a + m.score, 0) / hist.length * 10);
+    html += `<div class="label">Maths, last 14 days <span>avg ${avg}%</span></div><div class="group">` + hist.map(([d,m]) =>
+      `<div class="item"><div class="tx"><b>${esc(nice(d))}</b><div class="bar"><div style="width:${m.score*10}%;background:${m.score>=8?'#5FCB8A':m.score>=5?'#fff':'#EB1C24'}"></div></div></div>
+        <span class="end num">${m.score}/10 · ${Math.round(m.ms/1000)}s</span></div>`).join('') + `</div>`;
+  }
+  html += `<div class="label">Topic quizzes</div><div class="group">
+    <button class="item" onclick="openStudy('quiz')"><div class="ic">${IC.spark}</div><div class="tx"><b>Practice any topic</b><span>Quizzes made from your check-ins (study page)</span></div>${IC.chev}</button>
+    <button class="item" onclick="openStudy('quiz')"><div class="ic">${IC.book}</div><div class="tx"><b>Scores</b><span>Average per subject, weak topics, history</span></div>${IC.chev}</button>
+  </div>`;
+  $('#v-quiz').innerHTML = html;
+}
+
 function reviewSheet(id) {
   const tp = S.topics.find(t => t.id === id); if (!tp) return;
   const photos = S.photos.filter(p => p.subject === tp.subject && p.date === tp.date);
@@ -945,8 +1022,8 @@ function renderSettings() {
   </div>
   <div class="label">Lecture</div><div class="group">
     <button class="item" onclick="lectureAppPicker()"><div class="tx"><b>Lecture app</b><span>${esc(st.lectureLabel)}</span></div>${IC.chev}</button>
-    <div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>Daily target</b></div>
-      <div class="seg">${[30,45,60,90,120].map(n => `<button class="${st.targetMin===n?'on':''}" onclick="set().targetMin=${n}; save(); render()">${n}</button>`).join('')}</div></div>
+    <div class="item"><div class="tx"><b>Daily lecture target</b></div>
+      <select class="sm" onchange="set().targetMin=+this.value; save(); render()">${[30,45,60,90,120,150].map(n => `<option value="${n}" ${st.targetMin===n?'selected':''}>${n} min</option>`).join('')}</select></div>
   </div>
   <div class="label">Dates</div><div class="group">
     ${date('beeExam','BEE backlog exam')}
@@ -969,6 +1046,10 @@ function renderSettings() {
   <div class="label">Phone permissions</div><div class="group">
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['app','App info',null]]
       .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
+  </div>
+  <div class="label">Check-in</div><div class="group">
+    <div class="item"><div class="tx"><b>Offline mode</b><span>Check in with photos inside the app, without AI notes</span></div>
+      <button class="sw ${st.offline?'on':''}" onclick="set().offline=!set().offline; save(); render()"></button></div>
   </div>
   <div class="label">App</div><div class="group">
     <button class="item" onclick="checkUpdate(true)"><div class="tx"><b>Check for updates</b><span>${upd ? 'Build '+upd.versionCode+' available' : 'GATE Tracker build '+myVersion()}</span></div>${IC.chev}</button>
