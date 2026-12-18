@@ -15,8 +15,12 @@ class BlockService : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
-        if (pkg !in Store.blockedApps(this)) return
-        if (!Store.isLocked(this)) return
+        val lim = Store.limitFor(this, pkg)
+        if (pkg !in Store.blockedApps(this) && lim == 0) return
+        var used = -1
+        val usedMin = { if (used < 0) used = Usage.minutesToday(this, pkg); used }
+        if (lim > 0) warnLimit(pkg, lim, usedMin())
+        val reason = Store.blockReason(this, pkg, usedMin) ?: return
 
         val now = System.currentTimeMillis()
         if (now - lastShown < 1200) return
@@ -29,7 +33,19 @@ class BlockService : AccessibilityService() {
         startActivity(Intent(this, MainActivity::class.java)
             .putExtra("open", "block")
             .putExtra("app", label)
+            .putExtra("reason", reason)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
+    /** One warning a day per app when 80% of its limit is used. */
+    private fun warnLimit(pkg: String, lim: Int, used: Int) {
+        if (used < lim * 0.8 || used >= lim) return
+        val p = getSharedPreferences("phone", MODE_PRIVATE)
+        val key = "warned_" + pkg + "_" + Store.today()
+        if (p.getBoolean(key, false)) return
+        p.edit().putBoolean(key, true).apply()
+        val label = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+        Notif.remind(this, 900, "$label: $used of $lim min used", "${lim - used} min left today. After that it locks until tomorrow.", "today")
     }
 
     override fun onInterrupt() {}

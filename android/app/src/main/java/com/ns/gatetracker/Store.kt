@@ -84,6 +84,29 @@ object Store {
         return day(c, t).optString("unlocked", "").isEmpty()
     }
 
+    /** Bedtime lock: distracting apps locked between bedFrom and bedTo (crosses midnight). */
+    fun isBedtime(c: Context): Boolean {
+        val s = settings(c)
+        if (!s.optBoolean("bedtimeOn", false)) return false
+        val from = hm(s.optString("bedFrom", "22:30"), 22 * 60 + 30)
+        val to = hm(s.optString("bedTo", "06:00"), 6 * 60)
+        val now = minutesNow()
+        return if (from > to) now >= from || now < to else now in from until to
+    }
+
+    /** Daily limit in minutes for an app, or 0 for none. */
+    fun limitFor(c: Context, pkg: String): Int = settings(c).optJSONObject("limits")?.optInt(pkg, 0) ?: 0
+
+    /** Why this app should be stopped right now: "bed", "limit", "checkin" or null. */
+    fun blockReason(c: Context, pkg: String, usedMin: () -> Int): String? {
+        val blocked = pkg in blockedApps(c)
+        if (blocked && isBedtime(c)) return "bed"
+        val lim = limitFor(c, pkg)
+        if (lim > 0 && usedMin() >= lim) return "limit"
+        if (blocked && isLocked(c)) return "checkin"
+        return null
+    }
+
     fun reminderTime(c: Context, key: String, def: String): Int = hm(settings(c).optString(key, def), hm(def, 0))
 
     /** Number of revisions due today or overdue. */

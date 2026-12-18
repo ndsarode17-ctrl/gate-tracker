@@ -13,6 +13,7 @@ object Reminders {
         Triple("morning", "remindMorning", "07:30"),
         Triple("revision", "remindRevision", "18:00"),
         Triple("checkin", "remindCheckin", "20:30"),
+        Triple("summary", "remindSummary", "21:45"),
     )
 
     fun schedule(c: Context) {
@@ -113,6 +114,16 @@ class ReminderReceiver : BroadcastReceiver() {
                 "Close the book, write it from memory, then check.", "notes")
             "checkin" -> if (!checkedIn) Notif.remind(c, 2, "Check in before you sleep",
                 "Upload today's notes photos to unlock your apps and keep the streak.", "today")
+            "summary" -> {
+                val w = Store.read(c).optJSONObject("widget") ?: org.json.JSONObject()
+                val blocked = Store.blockedApps(c)
+                val used = Usage.minutesByApp(c, Usage.dayStart(0), System.currentTimeMillis())
+                val distract = used.filterKeys { it in blocked }.values.sum()
+                val study = w.optInt("studyMin", 0)
+                val text = "Targets ${w.optInt("done")}/${w.optInt("total", 4)} · study ${study} min · distracting apps ${distract} min" +
+                    (w.optString("tomorrow").let { if (it.isNotEmpty()) "\nTomorrow: $it" else "" })
+                Notif.remind(c, 4, if (w.optInt("done") >= w.optInt("total", 4)) "Great day. Sleep by 10" else "Today's summary", text, "today")
+            }
         }
     }
 }

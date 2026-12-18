@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="block_desc">Lets GATE Tracker see which app is open, so it can block the apps you chose until you finish your study check-in. It reads nothing on the screen.</string>
+    <string name="widget_desc">Today\'s study targets and your next study block</string>
 </resources>

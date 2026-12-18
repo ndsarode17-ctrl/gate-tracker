@@ -42,7 +42,27 @@ class TimerService : Service() {
         return START_STICKY
     }
 
+    /** Silence notifications during focus (if allowed), restore afterwards. */
+    private fun dnd(on: Boolean) {
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        if (!nm.isNotificationPolicyAccessGranted) return
+        if (!Store.settings(this).optBoolean("focusDnd", false)) return
+        val p = Store.timerPrefs(this)
+        try {
+            if (on) {
+                if (!p.getBoolean("dndSet", false)) {
+                    p.edit().putInt("dndPrev", nm.currentInterruptionFilter).putBoolean("dndSet", true).apply()
+                    nm.setInterruptionFilter(android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                }
+            } else if (p.getBoolean("dndSet", false)) {
+                nm.setInterruptionFilter(p.getInt("dndPrev", android.app.NotificationManager.INTERRUPTION_FILTER_ALL))
+                p.edit().putBoolean("dndSet", false).apply()
+            }
+        } catch (e: Exception) {}
+    }
+
     private fun begin(kind: String, minutes: Int) {
+        dnd(kind == "focus")
         val end = System.currentTimeMillis() + minutes * 60_000L
         Store.timerPrefs(this).edit().putString("kind", kind).putLong("endAt", end)
             .putInt("len", minutes).putBoolean("running", true).apply()
@@ -95,6 +115,7 @@ class TimerService : Service() {
     }
 
     private fun finish() {
+        dnd(false)
         handler.removeCallbacksAndMessages(null)
         Store.timerPrefs(this).edit().putBoolean("running", false).putLong("endAt", 0).apply()
         wake?.let { if (it.isHeld) it.release() }

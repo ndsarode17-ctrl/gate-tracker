@@ -68,7 +68,8 @@ class MainActivity : Activity() {
         val open = i?.getStringExtra("open") ?: return
         if (open.isEmpty()) return
         val app = JSONObject.quote(i.getStringExtra("app") ?: "")
-        val js = if (open == "block") "showBlock($app)" else "openTab(${JSONObject.quote(open)})"
+        val why = JSONObject.quote(i.getStringExtra("reason") ?: "checkin")
+        val js = if (open == "block") "showBlock($app, $why)" else "openTab(${JSONObject.quote(open)})"
         if (first) pendingOpen = js else web.evaluateJavascript("window.appReady && $js", null)
     }
 
@@ -110,7 +111,7 @@ class MainActivity : Activity() {
         private val c get() = this@MainActivity
 
         @JavascriptInterface fun load(): String = Store.raw(c)
-        @JavascriptInterface fun save(json: String) = Store.write(c, json)
+        @JavascriptInterface fun save(json: String) { Store.write(c, json); TargetsWidget.refresh(c) }
         @JavascriptInterface fun ready(): String { val js = pendingOpen ?: ""; pendingOpen = null; return js }
 
         // lecture app time
@@ -127,6 +128,7 @@ class MainActivity : Activity() {
                 val i = when (which) {
                     "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                     "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    "dnd" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                     "notif" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                     else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
@@ -298,6 +300,35 @@ class MainActivity : Activity() {
                 val js = "window.onGemini && onGemini(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(text) + ")"
                 runOnUiThread { web.evaluateJavascript(js, null) }
             }.start()
+        }
+
+        /** Screen time per app for the last n days: {labels:{pkg:label}, days:[{date, apps:{pkg:min}}]} */
+        @JavascriptInterface fun screenTime(n: Int): String {
+            val out = JSONObject(); val days = JSONArray(); val labels = JSONObject()
+            if (!Usage.hasAccess(c)) return out.put("days", days).put("labels", labels).toString()
+            val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+            val skip = setOf(packageName, home, "com.android.systemui", "android")
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            for (k in 0 until n.coerceIn(1, 14)) {
+                val start = Usage.dayStart(k)
+                val end = if (k == 0) System.currentTimeMillis() else Usage.dayStart(k - 1)
+                val apps = JSONObject()
+                for ((pkg, m) in Usage.minutesByApp(c, start, end)) {
+                    if (pkg in skip) continue
+                    apps.put(pkg, m)
+                    if (!labels.has(pkg)) labels.put(pkg, try {
+                        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+                    } catch (e: Exception) { pkg.substringAfterLast('.') })
+                }
+                days.put(JSONObject().put("date", fmt.format(java.util.Date(start))).put("apps", apps))
+            }
+            return out.put("days", days).put("labels", labels).toString()
+        }
+
+        // Do Not Disturb during focus
+        @JavascriptInterface fun dndOk(): Boolean = getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted
+        @JavascriptInterface fun askDnd() {
+            runOnUiThread { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (e: Exception) {} }
         }
 
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)

@@ -48,4 +48,34 @@ object Usage {
         if (openedAt >= 0) total += now - openedAt
         return (total / 60000).toInt()
     }
+
+    /** Minutes in each app between two times. Uses foreground events, like minutesToday. */
+    fun minutesByApp(c: Context, start: Long, end: Long): Map<String, Int> {
+        if (!hasAccess(c)) return emptyMap()
+        val usm = c.getSystemService(UsageStatsManager::class.java)
+        val events = usm.queryEvents(start, end)
+        val e = UsageEvents.Event()
+        val open = HashMap<String, Long>()
+        val total = HashMap<String, Long>()
+        val seen = HashSet<String>()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            val p = e.packageName ?: continue
+            when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> if (p !in open) open[p] = e.timeStamp
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val from = open.remove(p) ?: (if (p !in seen) start else null)
+                    if (from != null) total[p] = (total[p] ?: 0L) + (e.timeStamp - from)
+                }
+            }
+            seen.add(p)
+        }
+        for ((p, from) in open) total[p] = (total[p] ?: 0L) + (end - from)
+        return total.mapValues { (it.value / 60000).toInt() }.filterValues { it > 0 }
+    }
+
+    fun dayStart(daysAgo: Int): Long = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, -daysAgo)
+    }.timeInMillis
 }

@@ -67,6 +67,13 @@
   select { appearance:none; background-image:linear-gradient(45deg,transparent 50%,#8D8D92 50%),linear-gradient(135deg,#8D8D92 50%,transparent 50%);
     background-position:calc(100% - 24px) 25px,calc(100% - 18px) 25px; background-size:6px 6px; background-repeat:no-repeat; padding-right:44px; color:#fff; }
   select.sm { height:40px; border-radius:20px; width:auto; font-size:14px; background-position:calc(100% - 20px) 17px,calc(100% - 14px) 17px; padding:0 36px 0 14px; }
+  details.fold { background:var(--s1); border-radius:22px; box-shadow:inset 0 0 0 1px var(--line); padding:0 4px; }
+  details.fold + details.fold { margin-top:8px; }
+  details.fold summary { list-style:none; padding:16px 18px; font-size:15.5px; font-weight:500; cursor:pointer; display:flex; justify-content:space-between; }
+  details.fold summary::after { content:'+'; color:var(--muted); }
+  details.fold[open] summary::after { content:'–'; }
+  details.fold summary::-webkit-details-marker { display:none; }
+  details.fold .group { box-shadow:none; background:transparent; margin-bottom:6px; }
   .modepill { display:inline-flex; background:var(--s2); border-radius:22px; padding:3px; gap:3px; align-self:flex-start; }
   .modepill button { height:36px; border:0; border-radius:18px; background:transparent; color:var(--muted); font-size:13.5px; padding:0 14px; font-weight:500; }
   .modepill button.on { background:#fff; color:#000; }
@@ -307,6 +314,7 @@ const DEFAULTS = {
   startDate:'2026-12-21', blockOn:true, blockFrom:'00:00', blocked:[], lectureApp:'com.unacademyapp', lectureLabel:'Unacademy',
   targetMin:60, remindersOn:true, remindMorning:'07:30', remindRevision:'18:00', remindCheckin:'20:30',
   studyUrl:'https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2026-12-21', prepStart:'2027-03-11', examStart:'2027-04-01', examEnd:'2027-04-13', nextTerm:'2027-06-01', timetable:null,
+  bedtimeOn:false, bedFrom:'22:30', bedTo:'06:00', focusDnd:false, remindSummary:'21:45', limits:{},
 };
 let S;
 function load() {
@@ -326,6 +334,12 @@ function save(now) {
   const go = () => {
     S.planCache = {};
     for (let i = 0; i < 45; i++) { const d = addDays(todayStr(), i); S.planCache[d] = planOf(d).text; }
+    try {
+      const t = todayStr(), nowM = new Date().getHours()*60 + new Date().getMinutes(), x = S.days[t] || {};
+      const nb = ((S.cal && S.cal[t]) || []).find(b => { const [h,m] = b.e.split(':').map(Number); return h*60+m > nowM; });
+      S.widget = { date:t, done:score(t), total:total(t), plan:planOf(t).text, next: nb ? `${nb.s} ${nb.title}` : '',
+        tomorrow: planOf(addDays(t,1)).text, studyMin: lectureTotal(t) + (x.focusMin||0) };
+    } catch(e) {}
     const json = JSON.stringify(S);
     try { A ? A.save(json) : localStorage.setItem('gt', json); } catch(e) {}
   };
@@ -598,15 +612,7 @@ function renderToday() {
     }
   }
 
-  // week
-  html += `<div class="label">This week</div><div class="card"><div class="week">`;
-  for (let i = 6; i >= 0; i--) {
-    const d = addDays(t,-i), dd = parse(d), xx = S.days[d] || {};
-    const sc = d >= st.startDate ? score(d) / total(d) * 4 : 0;
-    html += `<div class="wd ${i===0?'today':''} ${xx.unlocked==='skip'?'skip':''}">${DOW[dd.getDay()][0]}
-      <div class="ring">${ringSvg(sc/4, 34, 3, xx.unlocked==='skip' ? '#EB1C24' : sc >= 4 ? '#5FCB8A' : '#fff')}<span class="num">${dd.getDate()}</span></div></div>`;
-  }
-  html += `</div></div>`;
+  html += screenCard();
   if (x.focusMin) html += `<div class="w" style="color:var(--muted);text-align:center;font-size:13px">${x.focusMin} min focused today · ${x.pomos} session${x.pomos>1?'s':''}</div>`;
   $('#v-today').innerHTML = html;
 }
@@ -690,6 +696,17 @@ function suggestions() {
   if (!h.notes && x.unlocked !== 'skip' && !lateNight && nowM >= 19 * 60) {
     const s = streak();
     add('checkin', 90, s ? `Keep your ${s}-day streak` : 'Check in tonight', 'Upload today\'s notes photos to unlock your apps.', 'learn');
+  }
+
+  // 6b. screen time: distracting apps vs study
+  const sc = screenTime();
+  if (sc && sc.days[0] && !lateNight) {
+    const apps = Object.entries(sc.days[0].apps).filter(([p]) => isDistracting(p)).sort((a,b) => b[1]-a[1]);
+    const dist = apps.reduce((a,[,m]) => a+m, 0), study = lectureTotal(t) + (x.focusMin||0);
+    if (apps.length && dist >= 45 && dist > study)
+      add('screen', 74, `${sc.labels[apps[0][0]] || 'Distracting apps'}: ${fmtM(apps[0][1])} today`, `That's more than your study time (${fmtM(study)}). Put the phone away and start ${h.lecture ? 'revision' : 'the lecture'}.`, h.lecture ? 'notes' : 'learn');
+    for (const [p, m] of Object.entries(sc.days[0].apps)) { const l = (st.limits || {})[p];
+      if (l && m >= l * 0.8 && m < l) { add('limit', 63, `${sc.labels[p] || p}: ${l - m} min left today`, 'After that it locks until tomorrow.', 'today'); break; } }
   }
 
   // 7. calendar blocks: now and next
@@ -833,8 +850,8 @@ const TOOLS = [{ functionDeclarations: [
   { name:'clear_day_plan', description:'Remove a one-day override.', parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING' } }, required:['date'] } },
   { name:'set_setting', description:'Change an app setting.',
     parameters:{ type:'OBJECT', properties:{
-      name:{ type:'STRING', enum:['targetMin','blockFrom','blockOn','focusLen','breakLen','remindMorning','remindRevision','remindCheckin','remindersOn','offline'],
-        description:'targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline = true or false; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times' },
+      name:{ type:'STRING', enum:['targetMin','blockFrom','blockOn','focusLen','breakLen','remindMorning','remindRevision','remindCheckin','remindSummary','remindersOn','offline','bedtimeOn','bedFrom','bedTo','focusDnd'],
+        description:'targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline/bedtimeOn/focusDnd = true or false; bedFrom/bedTo = HH:MM bedtime lock; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times (remindSummary = nightly summary)' },
       value:{ type:'STRING' } }, required:['name','value'] } },
   { name:'add_deadline', description:'Add an assignment, journal, submission or other deadline.',
     parameters:{ type:'OBJECT', properties:{ what:{ type:'STRING' }, due:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' },
@@ -850,6 +867,8 @@ const TOOLS = [{ functionDeclarations: [
       days:{ type:'ARRAY', items:{ type:'STRING', enum:DAYNAMES }, description:'for repeat=days' } }, required:['text','time','repeat'] } },
   { name:'delete_reminder', description:'Delete a reminder the user added. Find it by words from its text.',
     parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' } }, required:['match'] } },
+  { name:'set_app_limit', description:'Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.',
+    parameters:{ type:'OBJECT', properties:{ app:{ type:'STRING', description:'app name as the user says it, e.g. Instagram' }, minutes:{ type:'INTEGER' } }, required:['app','minutes'] } },
   { name:'mark_lecture_on_laptop', description:'Count today\'s lecture as done because it was watched on the laptop.',
     parameters:{ type:'OBJECT', properties:{ done:{ type:'BOOLEAN' } }, required:['done'] } },
 ]}];
@@ -866,6 +885,8 @@ Reply in 1-3 short, simple English sentences (English is not their first languag
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH GATE maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical (backlog), GATE other GATE subject, REV review day.
 Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
 Today's targets (true = done): ${JSON.stringify(h)}
+Screen time today (minutes): ${(() => { const sc = screenTime(); if (!sc || !sc.days[0]) return 'unknown'; return Object.entries(sc.days[0].apps).sort((a,b) => b[1]-a[1]).slice(0,8).map(([p,m]) => (sc.labels[p]||p) + ' ' + m + (isDistracting(p) ? ' (distracting)' : '')).join(', '); })()}
+App limits: ${JSON.stringify(st.limits || {})} · bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}
 Today: lecture ${(S.days[t]||{}).lectureMin||0}/${st.targetMin} min${(S.days[t]||{}).lectureManual ? ' (watched on laptop)' : ''}; check-in ${(S.days[t]||{}).unlocked ? 'done (' + (S.days[t]||{}).unlocked + ')' : 'not done'}; focus ${(S.days[t]||{}).focusMin||0} min; maths ${(S.days[t]||{}).maths ? (S.days[t]||{}).maths.score + '/10' : 'not done'}.
 Notes compiled on the study page today: ${(() => { const n = S.status && S.status[t] && S.status[t].notes; return n ? n.ai + ' of ' + n.topics + ' topics have AI notes' + (n.topics > n.ai ? ' (some without AI notes)' : '') : 'no information yet (the study page sends it after a check-in there)'; })()}
 Revisions due today: ${(() => { const on = S.status && S.status[t]; const l = [...(on ? on.lines : []), ...dueTopics().map(x => x.tp.topic)]; return l.length ? l.join('; ') : 'none'; })()}
@@ -892,7 +913,7 @@ function runTool(name, a) {
       if (S.overrides) delete S.overrides[a.date]; return `${a.date}: back to the normal plan`;
     case 'set_setting': {
       const v = String(a.value);
-      if (['blockOn','remindersOn','offline'].includes(a.name)) st[a.name] = /^(true|on|yes|1)$/i.test(v);
+      if (['blockOn','remindersOn','offline','bedtimeOn','focusDnd'].includes(a.name)) st[a.name] = /^(true|on|yes|1)$/i.test(v);
       else if (['targetMin','focusLen','breakLen'].includes(a.name)) { const n = parseInt(v, 10); if (!(n > 0 && n <= 300)) return 'Invalid number'; st[a.name] = n; }
       else { if (!okTime(v)) return 'Invalid time'; st[a.name] = v; }
       if (a.name.startsWith('remind') && A) A.rescheduleReminders();
@@ -927,6 +948,12 @@ function runTool(name, a) {
       const j = i >= 0 ? i : list.findIndex(r => m.some(w => r.text.toLowerCase().includes(w)));
       if (j < 0) return 'No matching reminder';
       const r = list.splice(j, 1)[0]; return `Deleted reminder: ${r.text}`; }
+    case 'set_app_limit': {
+      const q = (a.app || '').toLowerCase().trim(), apps = getApps();
+      const m = apps.find(x => x.label.toLowerCase() === q) || apps.find(x => x.label.toLowerCase().includes(q)) || apps.find(x => x.pkg.toLowerCase().includes(q));
+      if (!m) return `No app called "${a.app}" on this phone`;
+      const n = Math.max(0, Math.min(600, parseInt(a.minutes, 10) || 0)); setLimit(m.pkg, n);
+      return n ? `${m.label}: ${n} min a day` : `${m.label}: no limit`; }
     case 'mark_lecture_on_laptop':
       day(todayStr()).lectureManual = !!a.done; return a.done ? 'Lecture counted as done (laptop)' : 'Laptop mark removed';
   }
@@ -996,6 +1023,41 @@ function renderAssist() {
     + (chatBusy ? `<div class="w">Thinking…</div>` : '');
 }
 
+/* ---------------- SCREEN TIME ---------------- */
+let screenCache = null, screenAt = 0, screenWeek = false;
+function screenTime() {
+  if (!A || !A.hasUsageAccess || !A.hasUsageAccess()) return null;
+  if (!screenCache || Date.now() - screenAt > 60000) { try { screenCache = JSON.parse(A.screenTime(7)); screenAt = Date.now(); } catch(e) { screenCache = null; } }
+  return screenCache;
+}
+const isDistracting = pkg => (set().blocked || []).includes(pkg) || ((set().limits || {})[pkg] || 0) > 0;
+const hm = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
+function screenCard() {
+  const st = screenTime(); if (!st || !st.days.length) return '';
+  const t = todayStr(), today = st.days[0].apps, lab = p => st.labels[p] || p;
+  const tot = Object.values(today).reduce((a,b) => a+b, 0);
+  const dist = Object.entries(today).filter(([p]) => isDistracting(p)).reduce((a,[,m]) => a+m, 0);
+  const study = lectureTotal(t) + ((S.days[t]||{}).focusMin || 0);
+  let html = `<div class="label">Screen time <a href="#" onclick="screenWeek=!screenWeek; render(); return false">${screenWeek ? 'Today' : 'This week'}</a></div><div class="card">`;
+  if (!screenWeek) {
+    const top = Object.entries(today).sort((a,b) => b[1]-a[1]).slice(0, 5), max = Math.max(1, ...top.map(x => x[1]));
+    const hs = m => m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
+    html += `<div class="stats" style="padding-top:0"><div><b style="font-size:30px">${hs(tot)}</b><span>phone today</span></div><div><b style="font-size:30px;color:${dist > study ? 'var(--red)' : '#fff'}">${hs(dist)}</b><span>distracting</span></div><div><b style="font-size:30px;color:#5FCB8A">${hs(study)}</b><span>study</span></div></div>
+      ${top.map(([p,m]) => { const l = (set().limits||{})[p]; return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">
+        <span style="width:96px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${isDistracting(p)?'color:var(--red)':''}">${esc(lab(p))}</span>
+        <div class="bar" style="flex:1;margin:0"><div style="width:${m/max*100}%;background:${isDistracting(p)?'var(--red)':'#fff'}"></div></div>
+        <span class="num" style="width:74px;text-align:right;font-size:13px;color:var(--muted)">${m}${l ? '/' + l : ''} min</span></div>`; }).join('')}`;
+  } else {
+    const days = st.days.slice().reverse(), vals = days.map(d => Object.entries(d.apps).filter(([p]) => isDistracting(p)).reduce((a,[,m]) => a+m, 0));
+    const max = Math.max(30, ...vals), avg = Math.round(vals.reduce((a,b) => a+b, 0) / vals.length);
+    html += `<div class="w" style="margin-bottom:10px">Distracting apps per day · average ${hm(avg)}</div>
+      <div style="display:flex;align-items:flex-end;gap:6px;height:110px">${days.map((d,i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+        <div style="width:100%;height:${vals[i]/max*90}%;min-height:2px;background:${vals[i] > 60 ? 'var(--red)' : '#fff'};border-radius:6px 6px 2px 2px"></div>
+        <span style="font-size:11px;color:var(--dim)">${DOW[parse(d.date).getDay()][0]}</span></div>`).join('')}</div>`;
+  }
+  return html + `</div>`;
+}
+
 /* ---------------- LAPTOP LINK (Laptop Guard on Windows) ---------------- */
 let laptopInfo = null, laptopTimer = null;
 function laptopUrl() {
@@ -1062,8 +1124,6 @@ function renderLearn() {
     ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/st.targetMin*100)}%"></div></div>`}
     <div class="group" style="margin-top:14px;background:#0A0A0B">
       <button class="item" onclick="A && A.openApp(set().lectureApp)"><div class="tx"><b>Open ${esc(st.lectureLabel)}</b><span>Time there counts automatically</span></div>${IC.chev}</button>
-      <div class="item"><div class="tx"><b>Watched on laptop</b><span>Counts the lecture as done today</span></div>
-        <button class="sw ${x.lectureManual?'on':''}" onclick="day(todayStr()).lectureManual=!day(todayStr()).lectureManual; save(); render()"></button></div>
       ${st.offline ? '' : `<button class="item" onclick="openStudy('learn')"><div class="tx"><b>Before the lecture</b><span>5 questions to keep in mind (study page)</span></div>${IC.chev}</button>`}
     </div></div>`;
   // step 2
@@ -1194,12 +1254,16 @@ function submitSkip() {
 }
 
 /* ---------------- block screen ---------------- */
-function showBlock(app) {
-  if (!locked()) { A && A.goHome(); return; }
-  const p = planOf(todayStr()), sk = skipsThisWeek();
+function showBlock(app, reason) {
+  reason = reason || 'checkin';
+  if (reason === 'checkin' && !locked()) { A && A.goHome(); return; }
+  const p = planOf(todayStr()), sk = skipsThisWeek(), st = set();
   $('#blockTitle').textContent = (app || 'This app') + ' is locked';
-  $('#blockLead').innerHTML = `Finish today's check-in first. Today: <b style="color:#fff">${esc(p.text)}</b>.` +
-    (sk ? `<br>You've skipped ${sk}× this week.` : '');
+  $('#blockLead').innerHTML = reason === 'bed' ? `Bedtime lock until ${esc(st.bedTo)}. Sleep is when today's topics get stored. See you in the morning.`
+    : reason === 'limit' ? `You've used today's limit for ${esc(app || 'this app')}. It unlocks tomorrow.`
+    : `Finish today's check-in first. Today: <b style="color:#fff">${esc(p.text)}</b>.` + (sk ? `<br>You've skipped ${sk}× this week.` : '');
+  document.querySelectorAll('#block .pill:not(.ghost)').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
+  document.querySelectorAll('#block .actions').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
   $('#block').classList.add('show');
 }
 function hideBlock() { $('#block').classList.remove('show'); }
@@ -1228,12 +1292,8 @@ function renderPlan(target) {
   html += `</div><div class="legend">${['BEE','SA','GEO','SUR','AI'].map(k => `<span><i style="background:${SUBJ[k].color}"></i>${SUBJ[k].short}</span>`).join('')}<span><i style="background:#E77FB3"></i>Revision day</span><span>✦ = Claude's plan</span><span><i style="background:#5FCB8A"></i>All targets hit</span></div>`;
 
   // phases
-  html += `<div class="label">Phases</div><div class="group">
-    <div class="item"><div class="ic" style="color:${SUBJ.BEE.color}">1</div><div class="tx"><b>College + BEE backlog</b><span>${esc(nice(st.semStart))} – ${esc(nice(st.beeExam))} · BEE is the evening main block. Last 3 days: BEE only.</span></div></div>
-    <div class="item"><div class="ic">2</div><div class="tx"><b>Sem IV + GATE</b><span>${esc(nice(addDays(st.beeExam,1)))} – ${esc(nice(addDays(st.prepStart,-1)))} · College till 5, then Udgam: Structures and Geotech most, maths on Saturdays.</span></div></div>
-    <div class="item"><div class="ic">3</div><div class="tx"><b>End-sem prep</b><span>${esc(nice(st.prepStart))} – ${esc(nice(addDays(st.examStart,-1)))} · College subjects only, all 5 units, past papers.</span></div></div>
-    <div class="item"><div class="ic">4</div><div class="tx"><b>End-sem exams</b><span>${esc(nice(st.examStart))} – ${esc(nice(st.examEnd))} · Then break until ${esc(nice(st.nextTerm))}: GATE catch-up.</span></div></div>
-  </div>
+  const ph = (() => { const d = todayStr(); return d < st.beeExam ? 'College + BEE backlog until ' + nice(st.beeExam) : d < st.prepStart ? 'Sem IV + GATE until ' + nice(addDays(st.prepStart,-1)) : d < st.examStart ? 'End-sem prep until ' + nice(addDays(st.examStart,-1)) : d <= st.examEnd ? 'End-sem exams' : 'Break: GATE catch-up'; })();
+  html += `<div class="w" style="color:var(--muted);font-size:13px;padding:2px 4px">Now: ${esc(ph)}</div>
   <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:4px 10px">Dots show the 4 daily targets: lecture, notes, revision, maths. A day turns green when all 4 are done. Claude's weekly plan (✦) comes from your Google Calendar.</div>`;
   $(target || '#trkBody').innerHTML = html;
 }
@@ -1276,7 +1336,7 @@ function renderFocus() {
     <div><b>${weekFocus()}</b><span>min this week</span></div></div>`;
   const keys = Object.keys(by);
   if (keys.length) html += `<div class="group">${keys.map(k => `<div class="item"><div class="tx"><b>${(SUBJ[k]||SUBJ.GATE).short}</b></div><span class="end num">${by[k]} min</span></div>`).join('')}</div>`;
-  html += `<div class="note" style="color:var(--dim);font-size:12.5px;text-align:center">The timer keeps going with the screen off. Break starts by itself after each focus.</div>`;
+  html += `<div class="note" style="color:var(--dim);font-size:12.5px;text-align:center">The timer keeps going with the screen off. Break starts by itself after each focus.${set().focusDnd ? ' Do Not Disturb turns on during focus.' : ''}</div>`;
   $('#v-focus').innerHTML = html;
   drawDial();
   clearInterval(tick);
@@ -1476,46 +1536,34 @@ function renderSettings() {
     <input type="time" value="${esc(st[key])}" onchange="set()['${key}']=this.value; save(true); A&&A.rescheduleReminders()"></div>`;
   const date = (key, label, sub) => `<div class="item"><div class="tx"><b>${label}</b>${sub?`<span>${sub}</span>`:''}</div>
     <input type="date" value="${esc(st[key])}" onchange="if(this.value){set()['${key}']=this.value; save(); render()}"></div>`;
-  let html = `<div class="label">App blocking</div><div class="group">
+  const fold = (title, body) => `<details class="fold"><summary>${title}</summary><div class="group" style="margin-top:10px">${body}</div></details>`;
+  const lim = st.limits || {}, nLim = Object.keys(lim).filter(k => lim[k] > 0).length;
+  let html = `<div class="label">Blocking</div><div class="group">
     ${sw('blockOn','Block apps until check-in','Skipping needs a written reason')}
     <button class="item" onclick="appPicker()"><div class="tx"><b>Blocked apps</b><span>${st.blocked.length ? st.blocked.length+' apps' : 'None chosen yet'}</span></div>${IC.chev}</button>
     ${time('blockFrom','Block from')}
-    ${date('startDate','Plan start date')}
+    <button class="item" onclick="limitsSheet()"><div class="tx"><b>Daily app limits</b><span>${nLim ? nLim + ' app' + (nLim > 1 ? 's' : '') + ' limited · warning at 80%, then locked till tomorrow' : 'None yet'}</span></div>${IC.chev}</button>
+    ${sw('bedtimeOn','Bedtime lock','Blocked apps stay locked at night')}
+    ${st.bedtimeOn ? time('bedFrom','Bedtime from') + time('bedTo','Until') : ''}
   </div>
-  <div class="label">Lecture</div><div class="group">
+  <div class="label">Lecture and focus</div><div class="group">
     <button class="item" onclick="lectureAppPicker()"><div class="tx"><b>Lecture app</b><span>${esc(st.lectureLabel)}</span></div>${IC.chev}</button>
     <div class="item"><div class="tx"><b>Daily lecture target</b></div>
       <select class="sm" onchange="set().targetMin=+this.value; save(); render()">${[30,45,60,90,120,150].map(n => `<option value="${n}" ${st.targetMin===n?'selected':''}>${n} min</option>`).join('')}</select></div>
+    <div class="item"><div class="tx"><b>Do Not Disturb during focus</b><span>${A && !A.dndOk() ? 'Needs permission: tap to allow' : 'Silences notifications while the focus timer runs'}</span></div>
+      <button class="sw ${st.focusDnd?'on':''}" onclick="if(A && !A.dndOk()){A.askDnd(); return;} set().focusDnd=!set().focusDnd; save(); render()"></button></div>
   </div>
-  <div class="label">Dates</div><div class="group">
-    ${date('beeExam','BEE backlog exam')}
-    ${date('semStart','Sem IV starts')}
-    ${date('prepStart','End-sem prep starts')}
-    ${date('examStart','End-sem exams start')}
-    ${date('examEnd','End-sem exams end')}
-  </div>
-  <div class="label">Video subject per day</div><div class="group">
-    ${[1,2,3,4,5,6,0].map(d => { const cur = (st.timetable && st.timetable[d]) || ROTATION[d];
-      return `<div class="item"><div class="tx"><b>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}</b></div>
-        <select class="sm" onchange="setDay(${d}, this.value)">${['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV'].map(k => `<option value="${k}" ${k===cur?'selected':''}>${k==='REV'?'Review day':SUBJ[k].short}</option>`).join('')}</select></div>`; }).join('')}
-    <div class="item"><div class="tx"><span>Claude's weekly plan in your calendar overrides these on the days it covers.</span></div></div>
-  </div>
-  <div class="label">Reminders</div><div class="group">
-    ${sw('remindersOn','Daily reminders','')}
-    ${time('remindMorning','Morning plan')}
-    ${time('remindRevision','Revision due')}
-    ${time('remindCheckin','Evening check-in')}
+  <div class="label">Assistant (Gemini)</div><div class="group">
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Gemini API key</b><span>${st.geminiKey ? 'Saved on this phone only' : 'Free from aistudio.google.com → Get API key. Paste it here once.'}</span></div>
+      <input type="password" autocomplete="off" placeholder="${st.geminiKey ? '••••••••  (paste a new key to replace)' : 'Paste your key'}" onchange="if(this.value.trim()){set().geminiKey=this.value.trim(); save(true); this.value=''; toast('Key saved'); render()}"></div>
+    ${st.geminiKey ? `<button class="item" onclick="set().geminiKey=''; save(true); render()"><div class="tx"><b style="color:var(--red)">Remove key</b></div></button>` : `<button class="item" onclick="A && A.openUrl('https://aistudio.google.com/apikey')"><div class="tx"><b>Get a free key</b><span>Opens Google AI Studio</span></div>${IC.chev}</button>`}
   </div>
   <div class="label">Claude study page</div><div class="group">
-    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Study page link</b><span>Already set to your page. Change only if you make a new one.</span></div>
-      <input placeholder="Paste the link here" value="${esc(st.studyUrl)}" onchange="set().studyUrl=this.value.trim(); save(); render()"></div>
     <div class="item"><div class="tx"><b>Link code</b><span class="num" style="letter-spacing:.08em;color:#fff">${A ? esc(A.secret()) : '—'}</span><span>Paste this once on the study page</span></div>
       <button class="pill sm" onclick="A && (A.copy(A.secret()), toast('Link code copied'))">Copy</button></div>
-    <button class="item" onclick="A && A.openUrl(set().studyUrl)"><div class="tx"><b>Open study page</b><span>AI notes, quizzes, weekly plan, unlock code</span></div>${IC.chev}</button>
-  </div>
-  <div class="label">Phone permissions</div><div class="group">
-    ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['app','App info',null]]
-      .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
+    <button class="item" onclick="A && A.openUrl(set().studyUrl)"><div class="tx"><b>Open study page</b><span>AI notes, quizzes, weekly plan, tests</span></div>${IC.chev}</button>
+    <div class="item"><div class="tx"><b>Offline mode</b><span>Check in with photos inside the app, without AI notes</span></div>
+      <button class="sw ${st.offline?'on':''}" onclick="set().offline=!set().offline; save(); render()"></button></div>
   </div>
   <div class="label">Laptop (Laptop Guard)</div><div class="group">
     <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Laptop address</b><span>Same as in the Laptop Guard app (Tailscale address, e.g. 100.x.x.x)</span></div>
@@ -1525,23 +1573,27 @@ function renderSettings() {
     <button class="item" onclick="laptopSync(true)"><div class="tx"><b>Test the link</b><span>${laptopInfo ? (laptopInfo.ok ? `Linked · lecture on laptop today ${laptopInfo.min} min · ${laptopInfo.blocking ? 'laptop locked' : 'laptop unlocked'}` : esc(laptopInfo.err)) : 'Not checked yet'}</span></div>${IC.chev}</button>
     <div class="item"><div class="tx"><b>Block on the laptop too</b><span>Until today's check-in, same times as the phone</span></div>
       <button class="sw ${st.laptopBlock?'on':''}" onclick="set().laptopBlock=!set().laptopBlock; save(true); laptopSync(); render()"></button></div>
-    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Sites to block (laptop)</b><span>Words in the tab title, comma separated</span></div>
+  </div>
+  <div class="label">Phone permissions</div><div class="group">
+    ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['dnd','Do Not Disturb access',A.dndOk()],['app','App info',null]]
+      .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
+  </div>
+  <div class="label">More</div>
+  ${fold('Dates', `${date('beeExam','BEE backlog exam')}${date('semStart','Sem IV starts')}${date('prepStart','End-sem prep starts')}${date('examStart','End-sem exams start')}${date('examEnd','End-sem exams end')}${date('startDate','Plan start date')}`)}
+  ${fold('Video subject per day', [1,2,3,4,5,6,0].map(d => { const cur = (st.timetable && st.timetable[d]) || ROTATION[d];
+      return `<div class="item"><div class="tx"><b>${DAYNAMES[d]}</b></div>
+        <select class="sm" onchange="setDay(${d}, this.value)">${['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV'].map(k => `<option value="${k}" ${k===cur?'selected':''}>${k==='REV'?'Review day':SUBJ[k].short}</option>`).join('')}</select></div>`; }).join('')
+      + `<div class="item"><div class="tx"><span>Claude's weekly plan in your calendar overrides these on the days it covers.</span></div></div>`)}
+  ${fold('Reminder times', `${sw('remindersOn','Daily reminders','')}${time('remindMorning','Morning plan')}${time('remindRevision','Revision due')}${time('remindCheckin','Evening check-in')}${time('remindSummary','Nightly summary')}`)}
+  ${fold('Laptop blocking lists', `<div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Sites (tab title words)</b></div>
       <input value="${esc(st.laptopSites ?? 'instagram, netflix, hotstar, prime video, reddit, facebook')}" onchange="set().laptopSites=this.value; save(true); laptopSync()"></div>
-    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Apps to block (laptop)</b><span>Program names, comma separated, e.g. steam, discord</span></div>
-      <input value="${esc(st.laptopApps || '')}" placeholder="steam, epicgameslauncher" onchange="set().laptopApps=this.value; save(true); laptopSync()"></div>
-    <div class="item"><div class="tx"><span>Unacademy time on the laptop counts toward your lecture target automatically. Dashboard: Laptop Guard tray → Open study dashboard.</span></div></div>
-  </div>
-  <div class="label">Assistant (Gemini)</div><div class="group">
-    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Gemini API key</b><span>${st.geminiKey ? 'Saved on this phone only' : 'Free from aistudio.google.com → Get API key. Paste it here once.'}</span></div>
-      <input type="password" autocomplete="off" placeholder="${st.geminiKey ? '••••••••  (paste a new key to replace)' : 'Paste your key'}" onchange="if(this.value.trim()){set().geminiKey=this.value.trim(); save(true); this.value=''; toast('Key saved'); render()}"></div>
-    ${st.geminiKey ? `<button class="item" onclick="openAssist()"><div class="tx"><b>Open the assistant</b><span>Change dates, plan, deadlines and settings by typing</span></div>${IC.chev}</button>
-    <button class="item" onclick="set().geminiKey=''; save(true); render()"><div class="tx"><b style="color:var(--red)">Remove key</b></div></button>` : `<button class="item" onclick="A && A.openUrl('https://aistudio.google.com/apikey')"><div class="tx"><b>Get a free key</b><span>Opens Google AI Studio</span></div>${IC.chev}</button>`}
-  </div>
-  <div class="label">Check-in</div><div class="group">
-    <div class="item"><div class="tx"><b>Offline mode</b><span>Check in with photos inside the app, without AI notes</span></div>
-      <button class="sw ${st.offline?'on':''}" onclick="set().offline=!set().offline; save(); render()"></button></div>
-  </div>
-  <div class="label">App</div><div class="group">
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Apps (program names)</b></div>
+      <input value="${esc(st.laptopApps || '')}" placeholder="steam, epicgameslauncher" onchange="set().laptopApps=this.value; save(true); laptopSync()"></div>`)}
+  ${fold('Backups and fixes', `<div class="item"><div class="tx"><b>Watched today's lecture on another device</b><span>Only if the laptop link isn't working</span></div>
+      <button class="sw ${(S.days[todayStr()]||{}).lectureManual?'on':''}" onclick="day(todayStr()).lectureManual=!day(todayStr()).lectureManual; save(); render()"></button></div>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Study page link</b><span>Change only if you make a new page</span></div>
+      <input value="${esc(st.studyUrl)}" onchange="set().studyUrl=this.value.trim(); save(); render()"></div>`)}
+  <div class="group" style="margin-top:12px">
     <button class="item" onclick="checkUpdate(true)"><div class="tx"><b>Check for updates</b><span>${upd ? 'Build '+upd.versionCode+' available' : 'GATE Tracker build '+myVersion()}</span></div>${IC.chev}</button>
   </div>`;
   $('#v-settings').innerHTML = html;
@@ -1556,6 +1608,17 @@ function appPicker() {
     <div class="group">${list.map(a => `<div class="item"><div class="tx"><b>${esc(a.label)}</b></div>
       <button class="sw ${st.blocked.includes(a.pkg)?'on':''}" onclick="toggleBlocked('${esc(a.pkg)}', this)"></button></div>`).join('')}</div>`);
 }
+function limitsSheet() {
+  const lim = set().limits || {};
+  const list = getApps().filter(a => !NEVER.includes(a.pkg) && a.pkg !== set().lectureApp);
+  const opts = [0,15,30,45,60,90,120];
+  const top = (screenCache && screenCache.days[0]) ? screenCache.days[0].apps : {};
+  list.sort((a,b) => ((lim[b.pkg]||0) - (lim[a.pkg]||0)) || ((top[b.pkg]||0) - (top[a.pkg]||0)));
+  sheet(`<h2>Daily app limits</h2><div class="w">Warning at 80%. When the limit is reached the app locks until tomorrow, even after check-in. Sorted by today's use.</div>
+    <div class="group">${list.map(a => `<div class="item"><div class="tx"><b>${esc(a.label)}</b>${top[a.pkg] ? `<span>${top[a.pkg]} min today</span>` : ''}</div>
+      <select class="sm" onchange="setLimit('${esc(a.pkg)}', +this.value)">${opts.map(n => `<option value="${n}" ${(lim[a.pkg]||0)===n?'selected':''}>${n ? n + ' min' : 'No limit'}</option>`).join('')}</select></div>`).join('')}</div>`);
+}
+function setLimit(pkg, n) { const st = set(); st.limits = Object.assign({}, st.limits || {}); if (n) st.limits[pkg] = n; else delete st.limits[pkg]; save(true); }
 function toggleBlocked(pkg, el) {
   const b = set().blocked, i = b.indexOf(pkg);
   i >= 0 ? b.splice(i,1) : b.push(pkg);
