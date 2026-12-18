@@ -120,9 +120,15 @@ class ReminderReceiver : BroadcastReceiver() {
                 val used = Usage.minutesByApp(c, Usage.dayStart(0), System.currentTimeMillis())
                 val distract = used.filterKeys { it in blocked }.values.sum()
                 val study = w.optInt("studyMin", 0)
+                val chutes = Store.read(c).optJSONArray("parachutes")
+                val chuteTxt = (0 until (chutes?.length() ?: 0)).mapNotNull { chutes!!.optJSONObject(it) }
+                    .filter { it.optString("date") == today }
+                    .joinToString(", ") { it.optString("app") + " (" + it.optString("reason") + ")" }
                 val text = "Targets ${w.optInt("done")}/${w.optInt("total", 4)} · study ${study} min · distracting apps ${distract} min" +
+                    (if (chuteTxt.isNotEmpty()) "\nParachute used: $chuteTxt" else "") +
                     (w.optString("tomorrow").let { if (it.isNotEmpty()) "\nTomorrow: $it" else "" })
                 Notif.remind(c, 4, if (w.optInt("done") >= w.optInt("total", 4)) "Great day. Sleep by 10" else "Today's summary", text, "today")
+                try { AiLimits.nightly(c) } catch (e: Exception) {}
             }
         }
     }

@@ -19,7 +19,7 @@ class BlockService : AccessibilityService() {
         if (pkg !in Store.blockedApps(this) && lim == 0) return
         var used = -1
         val usedMin = { if (used < 0) used = Usage.minutesToday(this, pkg); used }
-        if (lim > 0) warnLimit(pkg, lim, usedMin())
+        if (lim > 0 && !Store.parachuteOn(this, pkg)) warnLimit(pkg, lim, usedMin())
         val reason = Store.blockReason(this, pkg, usedMin) ?: return
 
         val now = System.currentTimeMillis()
@@ -34,6 +34,7 @@ class BlockService : AccessibilityService() {
             .putExtra("open", "block")
             .putExtra("app", label)
             .putExtra("reason", reason)
+            .putExtra("pkg", pkg)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 

@@ -69,7 +69,8 @@ class MainActivity : Activity() {
         if (open.isEmpty()) return
         val app = JSONObject.quote(i.getStringExtra("app") ?: "")
         val why = JSONObject.quote(i.getStringExtra("reason") ?: "checkin")
-        val js = if (open == "block") "showBlock($app, $why)" else "openTab(${JSONObject.quote(open)})"
+        val pk = JSONObject.quote(i.getStringExtra("pkg") ?: "")
+        val js = if (open == "block") "showBlock($app, $why, $pk)" else "openTab(${JSONObject.quote(open)})"
         if (first) pendingOpen = js else web.evaluateJavascript("window.appReady && $js", null)
     }
 
@@ -346,6 +347,9 @@ class MainActivity : Activity() {
         }
 
         /** Leave the block screen: go to the home screen, not back to the blocked app. */
+        @JavascriptInterface fun aiLimits(): String = AiLimits.all(c).toString()
+        @JavascriptInterface fun aiForget(pkg: String) = AiLimits.forget(c, pkg)
+
         @JavascriptInterface fun goHome() {
             runOnUiThread {
                 startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

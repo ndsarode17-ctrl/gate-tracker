@@ -95,14 +95,34 @@ object Store {
     }
 
     /** Daily limit in minutes for an app, or 0 for none. */
-    fun limitFor(c: Context, pkg: String): Int = settings(c).optJSONObject("limits")?.optInt(pkg, 0) ?: 0
+    fun limitFor(c: Context, pkg: String): Int {
+        val m = settings(c).optJSONObject("limits")
+        return if (m != null && m.has(pkg)) m.optInt(pkg, 0) else AiLimits.get(c, pkg)
+    }
+
+    /** A parachute turns off the limit and bedtime lock for one app until midnight
+     *  (or until bedtime ends, if used the evening before). Check-in is still needed. */
+    fun parachuteOn(c: Context, pkg: String): Boolean {
+        val list = read(c).optJSONArray("parachutes") ?: return false
+        val today = today()
+        val yest = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() - 86400000L))
+        val morning = minutesNow() < hm(settings(c).optString("bedTo", "06:00"), 6 * 60)
+        for (k in 0 until list.length()) {
+            val x = list.optJSONObject(k) ?: continue
+            if (x.optString("pkg") != pkg) continue
+            val d = x.optString("date")
+            if (d == today || (d == yest && morning)) return true
+        }
+        return false
+    }
 
     /** Why this app should be stopped right now: "bed", "limit", "checkin" or null. */
     fun blockReason(c: Context, pkg: String, usedMin: () -> Int): String? {
         val blocked = pkg in blockedApps(c)
-        if (blocked && isBedtime(c)) return "bed"
+        val chute = parachuteOn(c, pkg)
+        if (blocked && !chute && isBedtime(c)) return "bed"
         val lim = limitFor(c, pkg)
-        if (lim > 0 && usedMin() >= lim) return "limit"
+        if (!chute && lim > 0 && usedMin() >= lim) return "limit"
         if (blocked && isLocked(c)) return "checkin"
         return null
     }

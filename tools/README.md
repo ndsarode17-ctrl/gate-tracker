@@ -15,3 +15,6 @@
 
 ## Build 16 (18 Dec 2026)
 Screen time card (Tracker), daily app limits (warn 80%, then locked till tomorrow), bedtime lock (settings.bedtimeOn/bedFrom/bedTo), Do Not Disturb during focus (focusDnd), home screen widget (TargetsWidget, reads state.widget), nightly summary reminder (remindSummary 21:45). Settings folded into "More" sections.
+
+## Build 17
+Parachutes (S.parachutes, settings.parachutesPerWeek=3; Store.parachuteOn skips limit+bed lock, not check-in). AI limits: AiLimits.kt (prefs "ai"), nightly offer with Yes/Not now/Never, Gemini picks start+goal (rule fallback), steps down 15% on Mondays; manual limit wins and clears AI one.

@@ -256,6 +256,7 @@
     <button class="pill grow" onclick="hideBlock(); openCode()">I have a code</button>
     <button class="pill grow" onclick="hideBlock(); openSkip()">Skip today</button>
   </div>
+  <button class="pill" id="chuteBtn" style="display:none">🪂 Use a parachute</button>
   <button class="pill ghost" onclick="hideBlock(); Android.goHome()">Go back</button>
 </div>
 
@@ -314,7 +315,7 @@ const DEFAULTS = {
   startDate:'2026-12-21', blockOn:true, blockFrom:'00:00', blocked:[], lectureApp:'com.unacademyapp', lectureLabel:'Unacademy',
   targetMin:60, remindersOn:true, remindMorning:'07:30', remindRevision:'18:00', remindCheckin:'20:30',
   studyUrl:'https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2026-12-21', prepStart:'2027-03-11', examStart:'2027-04-01', examEnd:'2027-04-13', nextTerm:'2027-06-01', timetable:null,
-  bedtimeOn:false, bedFrom:'22:30', bedTo:'06:00', focusDnd:false, remindSummary:'21:45', limits:{},
+  bedtimeOn:false, bedFrom:'22:30', bedTo:'06:00', focusDnd:false, remindSummary:'21:45', limits:{}, parachutesPerWeek:3,
 };
 let S;
 function load() {
@@ -705,7 +706,7 @@ function suggestions() {
     const dist = apps.reduce((a,[,m]) => a+m, 0), study = lectureTotal(t) + (x.focusMin||0);
     if (apps.length && dist >= 45 && dist > study)
       add('screen', 74, `${sc.labels[apps[0][0]] || 'Distracting apps'}: ${fmtM(apps[0][1])} today`, `That's more than your study time (${fmtM(study)}). Put the phone away and start ${h.lecture ? 'revision' : 'the lecture'}.`, h.lecture ? 'notes' : 'learn');
-    for (const [p, m] of Object.entries(sc.days[0].apps)) { const l = (st.limits || {})[p];
+    for (const [p, m] of Object.entries(sc.days[0].apps)) { const l = effLimits()[p];
       if (l && m >= l * 0.8 && m < l) { add('limit', 63, `${sc.labels[p] || p}: ${l - m} min left today`, 'After that it locks until tomorrow.', 'today'); break; } }
   }
 
@@ -886,7 +887,7 @@ Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH GATE
 Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
 Today's targets (true = done): ${JSON.stringify(h)}
 Screen time today (minutes): ${(() => { const sc = screenTime(); if (!sc || !sc.days[0]) return 'unknown'; return Object.entries(sc.days[0].apps).sort((a,b) => b[1]-a[1]).slice(0,8).map(([p,m]) => (sc.labels[p]||p) + ' ' + m + (isDistracting(p) ? ' (distracting)' : '')).join(', '); })()}
-App limits: ${JSON.stringify(st.limits || {})} · bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}
+App limits (minutes/day, manual + AI): ${JSON.stringify(effLimits())} · parachutes left this week: ${chutesLeft()} of ${st.parachutesPerWeek || 3} · bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}
 Today: lecture ${(S.days[t]||{}).lectureMin||0}/${st.targetMin} min${(S.days[t]||{}).lectureManual ? ' (watched on laptop)' : ''}; check-in ${(S.days[t]||{}).unlocked ? 'done (' + (S.days[t]||{}).unlocked + ')' : 'not done'}; focus ${(S.days[t]||{}).focusMin||0} min; maths ${(S.days[t]||{}).maths ? (S.days[t]||{}).maths.score + '/10' : 'not done'}.
 Notes compiled on the study page today: ${(() => { const n = S.status && S.status[t] && S.status[t].notes; return n ? n.ai + ' of ' + n.topics + ' topics have AI notes' + (n.topics > n.ai ? ' (some without AI notes)' : '') : 'no information yet (the study page sends it after a check-in there)'; })()}
 Revisions due today: ${(() => { const on = S.status && S.status[t]; const l = [...(on ? on.lines : []), ...dueTopics().map(x => x.tp.topic)]; return l.length ? l.join('; ') : 'none'; })()}
@@ -1030,7 +1031,41 @@ function screenTime() {
   if (!screenCache || Date.now() - screenAt > 60000) { try { screenCache = JSON.parse(A.screenTime(7)); screenAt = Date.now(); } catch(e) { screenCache = null; } }
   return screenCache;
 }
-const isDistracting = pkg => (set().blocked || []).includes(pkg) || ((set().limits || {})[pkg] || 0) > 0;
+const isDistracting = pkg => (set().blocked || []).includes(pkg) || (effLimits()[pkg] || 0) > 0;
+/* limits: manual ones live in settings.limits; AI ones live on the phone (A.aiLimits) and a manual one always wins */
+let aiCache = null, aiAt = 0;
+function aiLim() { if (!A || !A.aiLimits) return {}; if (Date.now() - aiAt > 5000) { try { aiCache = JSON.parse(A.aiLimits()); } catch (e) { aiCache = {}; } aiAt = Date.now(); } return aiCache || {}; }
+function effLimits() { const a = aiLim(), o = {}; for (const k in a) o[k] = a[k].min; return Object.assign(o, set().limits || {}); }
+/* parachutes: a few per week (Mon-Sun); each turns off one app's limit and bedtime lock for the day */
+function weekStart(d) { const x = parse(d); return addDays(d, -((x.getDay() + 6) % 7)); }
+function chutesUsed() { const w = weekStart(todayStr()); return (S.parachutes || []).filter(x => x.date >= w); }
+function chutesLeft() { return Math.max(0, (set().parachutesPerWeek || 3) - chutesUsed().length); }
+function chuteSheet(pkg, app) {
+  const left = chutesLeft();
+  if (!left) return toast('No parachutes left this week. New ones on Monday.');
+  const apps = pkg ? null : getApps().filter(a => (set().blocked || []).includes(a.pkg) || effLimits()[a.pkg]);
+  sheet(`<h2>Use a parachute</h2><div class="w">${left} of ${set().parachutesPerWeek || 3} left this week. ${pkg ? esc(app) : 'The app'} stays open for the rest of today: no limit and no bedtime lock. Check-in is still needed.</div>
+    <div class="group">${apps ? `<div class="item"><div class="tx"><b>App</b></div><select class="sm" id="chuteApp">${apps.map(a => `<option value="${esc(a.pkg)}">${esc(a.label)}</option>`).join('')}</select></div>` : ''}
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:8px"><div class="tx"><b>Why?</b><span>Short is fine, like "movie night"</span></div><input id="chuteWhy" maxlength="60" placeholder="Reason"></div></div>
+    <button class="pill white" style="width:100%;margin-top:12px" onclick="useChute(${pkg ? JSON.stringify(pkg).replace(/"/g,'&quot;') : 'null'}, ${JSON.stringify(app || '').replace(/"/g,'&quot;')})">Use parachute</button>`);
+}
+function useChute(pkg, app) {
+  const why = ($('#chuteWhy').value || '').trim();
+  if (why.length < 3) return toast('Write a short reason');
+  if (!pkg) { const sel = $('#chuteApp'); if (!sel) return; pkg = sel.value; app = sel.options[sel.selectedIndex].text; }
+  S.parachutes = (S.parachutes || []).filter(x => x.date >= addDays(todayStr(), -60));
+  S.parachutes.push({ date: todayStr(), pkg, app, reason: why });
+  save(true); closeSheet(); hideBlock();
+  toast(`🪂 ${app} is open for today · ${chutesLeft()} left`);
+  A && A.openApp(pkg);
+}
+function chutesInfo() {
+  const used = chutesUsed();
+  sheet(`<h2>Parachutes 🪂</h2><div class="w">Each one turns off one app's limit and bedtime lock for the rest of the day. New ones every Monday; unused ones don't carry over.</div>
+    <div class="group"><div class="item"><div class="tx"><b>Per week</b></div><select class="sm" onchange="set().parachutesPerWeek=+this.value; save(true); chutesInfo(); render()">${[1,2,3,4,5].map(n => `<option value="${n}" ${(set().parachutesPerWeek||3)===n?'selected':''}>${n}</option>`).join('')}</select></div>
+    ${chutesLeft() ? `<button class="item" onclick="chuteSheet()"><div class="tx"><b>Use one now</b><span>For a planned movie night, before the lock starts</span></div>${IC.chev}</button>` : ''}</div>
+    <div class="label">Used this week</div><div class="group">${used.length ? used.map(x => `<div class="item"><div class="tx"><b>${esc(x.app)}</b><span>${nice(x.date)} · ${esc(x.reason)}</span></div></div>`).join('') : '<div class="item"><div class="tx"><span>None yet</span></div></div>'}</div>`);
+}
 const hm = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
 function screenCard() {
   const st = screenTime(); if (!st || !st.days.length) return '';
@@ -1043,7 +1078,7 @@ function screenCard() {
     const top = Object.entries(today).sort((a,b) => b[1]-a[1]).slice(0, 5), max = Math.max(1, ...top.map(x => x[1]));
     const hs = m => m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
     html += `<div class="stats" style="padding-top:0"><div><b style="font-size:30px">${hs(tot)}</b><span>phone today</span></div><div><b style="font-size:30px;color:${dist > study ? 'var(--red)' : '#fff'}">${hs(dist)}</b><span>distracting</span></div><div><b style="font-size:30px;color:#5FCB8A">${hs(study)}</b><span>study</span></div></div>
-      ${top.map(([p,m]) => { const l = (set().limits||{})[p]; return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">
+      ${top.map(([p,m]) => { const l = effLimits()[p]; return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">
         <span style="width:96px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${isDistracting(p)?'color:var(--red)':''}">${esc(lab(p))}</span>
         <div class="bar" style="flex:1;margin:0"><div style="width:${m/max*100}%;background:${isDistracting(p)?'var(--red)':'#fff'}"></div></div>
         <span class="num" style="width:74px;text-align:right;font-size:13px;color:var(--muted)">${m}${l ? '/' + l : ''} min</span></div>`; }).join('')}`;
@@ -1254,7 +1289,7 @@ function submitSkip() {
 }
 
 /* ---------------- block screen ---------------- */
-function showBlock(app, reason) {
+function showBlock(app, reason, pkg) {
   reason = reason || 'checkin';
   if (reason === 'checkin' && !locked()) { A && A.goHome(); return; }
   const p = planOf(todayStr()), sk = skipsThisWeek(), st = set();
@@ -1264,6 +1299,11 @@ function showBlock(app, reason) {
     : `Finish today's check-in first. Today: <b style="color:#fff">${esc(p.text)}</b>.` + (sk ? `<br>You've skipped ${sk}× this week.` : '');
   document.querySelectorAll('#block .pill:not(.ghost)').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
   document.querySelectorAll('#block .actions').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
+  const cb = $('#chuteBtn'), left = chutesLeft();
+  cb.style.display = reason !== 'checkin' && pkg ? '' : 'none';
+  cb.textContent = left ? `🪂 Use a parachute (${left} left this week)` : '🪂 No parachutes left this week';
+  cb.disabled = !left;
+  cb.onclick = () => { hideBlock(); chuteSheet(pkg, app); };
   $('#block').classList.add('show');
 }
 function hideBlock() { $('#block').classList.remove('show'); }
@@ -1537,12 +1577,13 @@ function renderSettings() {
   const date = (key, label, sub) => `<div class="item"><div class="tx"><b>${label}</b>${sub?`<span>${sub}</span>`:''}</div>
     <input type="date" value="${esc(st[key])}" onchange="if(this.value){set()['${key}']=this.value; save(); render()}"></div>`;
   const fold = (title, body) => `<details class="fold"><summary>${title}</summary><div class="group" style="margin-top:10px">${body}</div></details>`;
-  const lim = st.limits || {}, nLim = Object.keys(lim).filter(k => lim[k] > 0).length;
+  const lim = effLimits(), nLim = Object.keys(lim).filter(k => lim[k] > 0).length;
   let html = `<div class="label">Blocking</div><div class="group">
     ${sw('blockOn','Block apps until check-in','Skipping needs a written reason')}
     <button class="item" onclick="appPicker()"><div class="tx"><b>Blocked apps</b><span>${st.blocked.length ? st.blocked.length+' apps' : 'None chosen yet'}</span></div>${IC.chev}</button>
     ${time('blockFrom','Block from')}
     <button class="item" onclick="limitsSheet()"><div class="tx"><b>Daily app limits</b><span>${nLim ? nLim + ' app' + (nLim > 1 ? 's' : '') + ' limited · warning at 80%, then locked till tomorrow' : 'None yet'}</span></div>${IC.chev}</button>
+    <button class="item" onclick="chutesInfo()"><div class="tx"><b>Parachutes 🪂</b><span>${chutesLeft()} of ${st.parachutesPerWeek || 3} left this week · unlock an app for a day</span></div>${IC.chev}</button>
     ${sw('bedtimeOn','Bedtime lock','Blocked apps stay locked at night')}
     ${st.bedtimeOn ? time('bedFrom','Bedtime from') + time('bedTo','Until') : ''}
   </div>
@@ -1609,16 +1650,16 @@ function appPicker() {
       <button class="sw ${st.blocked.includes(a.pkg)?'on':''}" onclick="toggleBlocked('${esc(a.pkg)}', this)"></button></div>`).join('')}</div>`);
 }
 function limitsSheet() {
-  const lim = set().limits || {};
+  const lim = effLimits(), ai = aiLim(), man = set().limits || {};
   const list = getApps().filter(a => !NEVER.includes(a.pkg) && a.pkg !== set().lectureApp);
   const opts = [0,15,30,45,60,90,120];
   const top = (screenCache && screenCache.days[0]) ? screenCache.days[0].apps : {};
   list.sort((a,b) => ((lim[b.pkg]||0) - (lim[a.pkg]||0)) || ((top[b.pkg]||0) - (top[a.pkg]||0)));
-  sheet(`<h2>Daily app limits</h2><div class="w">Warning at 80%. When the limit is reached the app locks until tomorrow, even after check-in. Sorted by today's use.</div>
-    <div class="group">${list.map(a => `<div class="item"><div class="tx"><b>${esc(a.label)}</b>${top[a.pkg] ? `<span>${top[a.pkg]} min today</span>` : ''}</div>
-      <select class="sm" onchange="setLimit('${esc(a.pkg)}', +this.value)">${opts.map(n => `<option value="${n}" ${(lim[a.pkg]||0)===n?'selected':''}>${n ? n + ' min' : 'No limit'}</option>`).join('')}</select></div>`).join('')}</div>`);
+  sheet(`<h2>Daily app limits</h2><div class="w">Warning at 80%. When the limit is reached the app locks until tomorrow, even after check-in. ✦ = set by the app from your screen time; it lowers slowly each Monday you stay inside it. Changing one by hand turns that off. Sorted by today's use.</div>
+    <div class="group">${list.map(a => { const isAi = ai[a.pkg] && !(a.pkg in man); const o = opts.includes(lim[a.pkg]||0) ? opts : opts.concat([lim[a.pkg]]).sort((x,y) => x-y); return `<div class="item"><div class="tx"><b>${isAi ? '✦ ' : ''}${esc(a.label)}</b>${top[a.pkg] || isAi ? `<span>${top[a.pkg] ? top[a.pkg] + ' min today' : ''}${isAi ? (top[a.pkg] ? ' · ' : '') + 'goal ' + ai[a.pkg].goal + ' min' : ''}</span>` : ''}</div>
+      <select class="sm" onchange="setLimit('${esc(a.pkg)}', +this.value)">${o.map(n => `<option value="${n}" ${(lim[a.pkg]||0)===n?'selected':''}>${n ? n + ' min' : 'No limit'}</option>`).join('')}</select></div>`; }).join('')}</div>`);
 }
-function setLimit(pkg, n) { const st = set(); st.limits = Object.assign({}, st.limits || {}); if (n) st.limits[pkg] = n; else delete st.limits[pkg]; save(true); }
+function setLimit(pkg, n) { A && A.aiForget && A.aiForget(pkg); aiAt = 0; const st = set(); st.limits = Object.assign({}, st.limits || {}); if (n) st.limits[pkg] = n; else delete st.limits[pkg]; save(true); }
 function toggleBlocked(pkg, el) {
   const b = set().blocked, i = b.indexOf(pkg);
   i >= 0 ? b.splice(i,1) : b.push(pkg);
