@@ -30,17 +30,75 @@ object Reminders {
             }
             am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.timeInMillis, AlarmManager.INTERVAL_DAY, pi)
         }
+        scheduleCustom(c)
+    }
+
+    /** Reminders the user added (via the assistant): once, daily, weekdays or on chosen days. */
+    fun scheduleCustom(c: Context) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val prefs = c.getSharedPreferences("phone", Context.MODE_PRIVATE)
+        // cancel what was scheduled before
+        for (code in (prefs.getString("customCodes", "") ?: "").split(",").filter { it.isNotEmpty() }) {
+            am.cancel(PendingIntent.getBroadcast(c, code.toInt(), Intent(c, ReminderReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        }
+        val list = Store.read(c).optJSONArray("reminders") ?: org.json.JSONArray()
+        val codes = mutableListOf<String>()
+        for (i in 0 until list.length()) {
+            val r = list.optJSONObject(i) ?: continue
+            val next = nextFire(r) ?: continue
+            val code = 5000 + (r.optString("id").hashCode() and 0x3fff)
+            val pi = PendingIntent.getBroadcast(c, code,
+                Intent(c, ReminderReceiver::class.java).putExtra("kind", "custom")
+                    .putExtra("text", r.optString("text")).putExtra("code", code),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+            codes.add(code.toString())
+        }
+        prefs.edit().putString("customCodes", codes.joinToString(",")).apply()
+    }
+
+    private fun nextFire(r: org.json.JSONObject): Long? {
+        val (h, m) = try { r.optString("time").split(":").map { it.toInt() } } catch (e: Exception) { return null }
+        val repeat = r.optString("repeat", "once")
+        val days = r.optJSONArray("days")?.let { a -> (0 until a.length()).map { a.optInt(it) }.toSet() } ?: emptySet()
+        val now = System.currentTimeMillis()
+        if (repeat == "once") {
+            val d = r.optString("date")
+            val cal = Calendar.getInstance()
+            try {
+                val (y, mo, dd) = d.split("-").map { it.toInt() }
+                cal.set(y, mo - 1, dd, h, m, 0); cal.set(Calendar.MILLISECOND, 0)
+            } catch (e: Exception) { return null }
+            return if (cal.timeInMillis > now) cal.timeInMillis else null
+        }
+        val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        for (k in 0..7) {
+            if (k > 0) cal.add(Calendar.DAY_OF_YEAR, 1)
+            if (cal.timeInMillis <= now) continue
+            val dow = cal.get(Calendar.DAY_OF_WEEK) - 1   // 0 = Sunday
+            val ok = when (repeat) { "daily" -> true; "weekdays" -> dow in 1..5; "days" -> dow in days; else -> false }
+            if (ok) return cal.timeInMillis
+        }
+        return null
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val s = Store.settings(c)
-        if (!s.optBoolean("remindersOn", true)) return
         val today = Store.today()
-        if (today < s.optString("startDate", Store.DEFAULT_START)) return
+        if (i.getStringExtra("kind") != "custom") {
+            if (!s.optBoolean("remindersOn", true)) return
+            if (today < s.optString("startDate", Store.DEFAULT_START)) return
+        }
         val due = Store.dueCount(c)
         val checkedIn = Store.day(c, today).optString("unlocked", "").isNotEmpty()
+        if (i.getStringExtra("kind") == "custom") {
+            Notif.remind(c, 10 + (i.getIntExtra("code", 0) % 1000), "Reminder", i.getStringExtra("text") ?: "", "today")
+            Reminders.scheduleCustom(c)   // set up the next one for repeating reminders
+            return
+        }
         when (i.getStringExtra("kind")) {
             "morning" -> {
                 Store.deadlinesSoon(c).takeIf { it.isNotEmpty() }?.let {

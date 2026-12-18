@@ -445,7 +445,10 @@ function pullCalendar() {
         const left = +((e.title.match(/(\d+) to revise/) || [])[1] || 0), done = +((e.title.match(/(\d+) done/) || [])[1] || 0);
         const all = (e.tasks || '').split('\n').map(x => x.replace(/^•\s*/, '').trim()).filter(Boolean);
         const wl = all.find(x => x.startsWith('Weak: ')), wp = wl ? wl.slice(6).split('|') : null;
-        status[d] = { left, done, lines: all.filter(x => !x.startsWith('Weak: ')), weak: wp && wp.length >= 3 ? { k:wp[0], score:+wp[1], name:wp.slice(2).join('|') } : null };
+        const nl = all.find(x => x.startsWith('Notes: ')), np = nl ? nl.slice(7).split('|').map(Number) : null;
+        status[d] = { left, done, lines: all.filter(x => !x.startsWith('Weak: ') && !x.startsWith('Notes: ')),
+          weak: wp && wp.length >= 3 ? { k:wp[0], score:+wp[1], name:wp.slice(2).join('|') } : null,
+          notes: np && np.length >= 2 ? { topics:np[0], ai:np[1] } : null };
         continue;
       }
       (cal[d] = cal[d] || []).push({ key:e.key, title:e.title.replace(/^GATE · /,''), tasks:e.tasks,
@@ -762,6 +765,10 @@ function renderDeadlines() {
         <div class="tx"><b>${esc(x.what)}</b><span style="${late ? 'color:var(--red)' : soon ? 'color:#fff' : ''}">${x.subject ? esc((SUBJ[x.subject]||{short:x.subject}).short) + ' · ' : ''}${esc(nice(x.due))}${x.time ? ' ' + esc(x.time) : ''} · ${x.done ? 'done' : when(x.due)}${x.teacher ? ' · ' + esc(x.teacher) : ''}</span></div>
         <button class="pill ghost sm" onclick="deleteDeadline('${x.id}')">Delete</button></div>`; }).join('') + `</div>`;
   } else html += `<div class="empty">No deadlines yet. Add assignments, journals, submissions and orals here.</div>`;
+  const rem = (S.reminders || []).filter(r => r.repeat !== 'once' || r.date >= t);
+  html += `<div class="label">Your reminders</div>` + (rem.length ? `<div class="group">${rem.map(r => `<div class="item"><div class="tx"><b>${esc(r.text)}</b><span>${esc(reminderWhen(r))}</span></div>
+    <button class="pill ghost sm" onclick="deleteReminder('${r.id}')">Delete</button></div>`).join('')}</div>`
+    : `<button class="item" onclick="openAssist()" style="background:var(--s1);border-radius:24px;box-shadow:inset 0 0 0 1px var(--line)"><div class="tx"><b>Add one with the assistant</b><span>e.g. "remind me every weekday at 6:30 am, gym"</span></div>${IC.chev}</button>`);
   $('#trkBody').innerHTML = html;
 }
 function addDeadline(silent) {
@@ -781,6 +788,14 @@ function addDeadline(silent) {
   save(true); A && A.rescheduleReminders && A.rescheduleReminders();
   if (!silent) { toast(x.cal ? 'Added, and saved to your calendar' : 'Added'); render(); }
 }
+function reminderWhen(r) {
+  const tm = r.time;
+  if (r.repeat === 'once') return `${nice(r.date)} ${tm}`;
+  if (r.repeat === 'daily') return `every day ${tm}`;
+  if (r.repeat === 'weekdays') return `Mon–Fri ${tm}`;
+  return `${(r.days || []).map(d => DAYNAMES[d].slice(0,3)).join(', ')} ${tm}`;
+}
+function deleteReminder(id) { S.reminders = (S.reminders || []).filter(r => r.id !== id); save(true); A && A.rescheduleReminders && A.rescheduleReminders(); render(); }
 function toggleDeadline(id) { const x = S.deadlines.find(d => d.id === id); if (!x) return; x.done = !x.done; save(); render(); }
 function deleteDeadline(id, silent) {
   const i = S.deadlines.findIndex(d => d.id === id); if (i < 0) return;
@@ -812,6 +827,12 @@ const TOOLS = [{ functionDeclarations: [
       subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE',''] }, teacher:{ type:'STRING' } }, required:['what','due'] } },
   { name:'update_deadline', description:'Mark a deadline done, move its date, or delete it. Find it by words from its name.',
     parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' }, action:{ type:'STRING', enum:['done','undone','move','delete'] }, due:{ type:'STRING', description:'new YYYY-MM-DD for move' } }, required:['match','action'] } },
+  { name:'add_reminder', description:'Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).',
+    parameters:{ type:'OBJECT', properties:{ text:{ type:'STRING' }, time:{ type:'STRING', description:'HH:MM 24-hour' },
+      repeat:{ type:'STRING', enum:['once','daily','weekdays','days'] }, date:{ type:'STRING', description:'YYYY-MM-DD, for once' },
+      days:{ type:'ARRAY', items:{ type:'STRING', enum:DAYNAMES }, description:'for repeat=days' } }, required:['text','time','repeat'] } },
+  { name:'delete_reminder', description:'Delete a reminder the user added. Find it by words from its text.',
+    parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' } }, required:['match'] } },
   { name:'mark_lecture_on_laptop', description:'Count today\'s lecture as done because it was watched on the laptop.',
     parameters:{ type:'OBJECT', properties:{ done:{ type:'BOOLEAN' } }, required:['done'] } },
 ]}];
@@ -823,11 +844,15 @@ function assistContext() {
   const h = habits(t);
   return `You are the assistant inside GATE Tracker, a study app for a second-year Civil Engineering student in India preparing for GATE CE 2029 alongside college.
 Today is ${t} (${DAYNAMES[parse(t).getDay()]}), time ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}.
-Change the app only with the tools. If the user asks for something no tool can do, say so in one sentence and suggest where (for example: tutor class times and AI notes are on the Claude study page; new features need an app update from Claude).
+Change the app only with the tools. You can also answer questions about the user's day, plan, notes, revisions, deadlines and reminders using only the data below; if the data doesn't say, say you don't know and where to check (the Claude study page for AI notes and quizzes). If the user asks for something no tool can do, say so in one sentence (tutor class times are on the study page; new features need an app update from Claude).
 Reply in 1-3 short, simple English sentences (English is not their first language). Resolve relative dates like "tomorrow" or "next Monday" yourself.
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH GATE maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical (backlog), GATE other GATE subject, REV review day.
 Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
-Today's targets: ${JSON.stringify(h)}
+Today's targets (true = done): ${JSON.stringify(h)}
+Today: lecture ${(S.days[t]||{}).lectureMin||0}/${st.targetMin} min${(S.days[t]||{}).lectureManual ? ' (watched on laptop)' : ''}; check-in ${(S.days[t]||{}).unlocked ? 'done (' + (S.days[t]||{}).unlocked + ')' : 'not done'}; focus ${(S.days[t]||{}).focusMin||0} min; maths ${(S.days[t]||{}).maths ? (S.days[t]||{}).maths.score + '/10' : 'not done'}.
+Notes compiled on the study page today: ${(() => { const n = S.status && S.status[t] && S.status[t].notes; return n ? n.ai + ' of ' + n.topics + ' topics have AI notes' + (n.topics > n.ai ? ' (some without AI notes)' : '') : 'no information yet (the study page sends it after a check-in there)'; })()}
+Revisions due today: ${(() => { const on = S.status && S.status[t]; const l = [...(on ? on.lines : []), ...dueTopics().map(x => x.tp.topic)]; return l.length ? l.join('; ') : 'none'; })()}
+Reminders the user added:\n${(S.reminders||[]).map(r => '- ' + r.text + ' · ' + reminderWhen(r)).join('\n') || 'none'}
 Next 7 days:\n${week}
 Deadlines:\n${dls}`;
 }
@@ -867,6 +892,20 @@ function runTool(name, a) {
       else if (a.action === 'move') { if (!okDate(a.due)) return 'Invalid date'; x.due = a.due; }
       else if (a.action === 'delete') { deleteDeadline(x.id, true); return `Deleted: ${x.what}`; }
       return `${x.what}: ${a.action === 'move' ? 'moved to ' + nice(a.due) : a.action}`; }
+    case 'add_reminder': {
+      if (!a.text || !okTime(a.time)) return 'Need text and a time';
+      if (a.repeat === 'once' && !okDate(a.date)) return 'Need a date for a one-time reminder';
+      const days = (a.days || []).map(d => DAYNAMES.indexOf(d)).filter(d => d >= 0);
+      if (a.repeat === 'days' && !days.length) return 'Need the days';
+      S.reminders = S.reminders || [];
+      S.reminders.push({ id:uid(), text:a.text, time:a.time, repeat:a.repeat, date:a.repeat === 'once' ? a.date : '', days });
+      return `Reminder: ${a.text} · ${reminderWhen(S.reminders[S.reminders.length-1])}`; }
+    case 'delete_reminder': {
+      const m = (a.match || '').toLowerCase().split(/\s+/).filter(Boolean), list = S.reminders || [];
+      const i = list.findIndex(r => m.every(w => r.text.toLowerCase().includes(w)));
+      const j = i >= 0 ? i : list.findIndex(r => m.some(w => r.text.toLowerCase().includes(w)));
+      if (j < 0) return 'No matching reminder';
+      const r = list.splice(j, 1)[0]; return `Deleted reminder: ${r.text}`; }
     case 'mark_lecture_on_laptop':
       day(todayStr()).lectureManual = !!a.done; return a.done ? 'Lecture counted as done (laptop)' : 'Laptop mark removed';
   }
@@ -904,7 +943,7 @@ async function askAssistant(text) {
   if (calls.length) {
     undoSnap = JSON.stringify(S);
     const done = calls.map(c => runTool(c.functionCall.name, c.functionCall.args || {}));
-    save(true);
+    save(true); A.rescheduleReminders && A.rescheduleReminders();
     chat.push({ role:'model', text: said || 'Done.', actions: done, undo: true });
   } else chat.push({ role:'model', text: said || 'Sorry, I didn\'t get that. Try again in other words.' });
   renderAssist(); render();
@@ -913,12 +952,12 @@ function undoAssist() {
   if (!undoSnap) return;
   const before = JSON.parse(undoSnap), keep = new Set((before.deadlines || []).map(d => d.id));
   for (const d of (S.deadlines || [])) if (!keep.has(d.id) && d.cal && A && A.deleteEvent) { try { A.deleteEvent(d.cal); } catch(e) {} }
-  S = before; undoSnap = null; save(true);
+  S = before; undoSnap = null; save(true); A && A.rescheduleReminders && A.rescheduleReminders();
   chat.forEach(m => m.undo = false); chat.push({ role:'note', text:'Undone.' });
   renderAssist(); render();
 }
 function openAssist() {
-  sheet(`<h2>Ask</h2><div class="w">Tell the app what changed, in plain words. For example: "BEE exam moved to 9 Jan", "tomorrow is a Surveying test, plan Surveying", "add Geotech assignment due Monday 10 am", "lecture target 90 min".</div>
+  sheet(`<h2>Ask</h2><div class="w">Tell the app what changed, or ask about your day. For example: "BEE exam moved to 9 Jan", "add Geotech assignment due Monday 10 am", "remind me at 7 pm to submit the journal", "are today's notes compiled?", "what's left today?".</div>
     <div id="chatBox" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="inrow" style="display:flex;gap:8px"><input id="askIn" placeholder="Type here…" onkeydown="if(event.key==='Enter'){askAssistant(this.value); this.value=''}">
       <button class="pill white" style="flex:none" onclick="askAssistant($('#askIn').value); $('#askIn').value=''">Send</button></div>`);
@@ -955,7 +994,8 @@ function renderLearn() {
   // step 2
   html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.notes?'done':''}">${h.notes?'✓':'2'}</span>Check in today's notes</div>`;
   if (h.notes) {
-    html += `<h3>Done${x.checkinAt ? ' at ' + esc(x.checkinAt) : ''}</h3><div class="w">Apps are unlocked. Add more notes any time.</div>`;
+    const ns = S.status && S.status[t] && S.status[t].notes;
+    html += `<h3>Done${x.checkinAt ? ' at ' + esc(x.checkinAt) : ''}</h3><div class="w">Apps are unlocked. Add more notes any time.${ns ? `<br><b style="color:${ns.ai >= ns.topics ? '#5FCB8A' : '#fff'}">AI notes: ${ns.ai} of ${ns.topics} topic${ns.topics > 1 ? 's' : ''} ready${ns.ai < ns.topics ? '. Open the study page to redo the missing ones.' : ' ✓'}</b>` : ''}</div>`;
   }
   if (!st.offline) {
     html += `${h.notes ? '' : '<h3>Upload on the study page</h3>'}<div class="w">Claude reads your photos and makes keywords, notes and quiz questions, then gives you a 6-digit code.</div>
