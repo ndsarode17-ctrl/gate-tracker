@@ -379,7 +379,8 @@ function basePlan(d) {
 }
 
 /* ---------------- habits ---------------- */
-function lectureDone(d) { const x = S.days[d] || {}; return !!x.lectureManual || (x.lectureMin||0) >= set().targetMin; }
+const lectureTotal = d => { const x = S.days[d] || {}; return (x.lectureMin||0) + (x.lectureLaptop||0); };
+function lectureDone(d) { const x = S.days[d] || {}; return !!x.lectureManual || lectureTotal(d) >= set().targetMin; }
 function revisionState(d) {
   // done if nothing was due that day, or everything due by then got done that day
   let due = 0, open = 0;
@@ -572,7 +573,7 @@ function renderToday() {
   // targets, in the order you do them; each opens its tab
   const h = habits(t), r = revInfo(t);
   const tg = [
-    ['1', 'Lecture', `${Math.min(x.lectureMin||0, st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
+    ['1', 'Lecture', `${Math.min(lectureTotal(t), st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
     ['2', 'Notes', 'Check in', h.notes, 'learn'],
   ];
   if (r.applies) tg.push(['3', 'Revise', `${r.due - r.left}/${r.due}`, h.revision, 'notes']);
@@ -679,7 +680,7 @@ function suggestions() {
 
   // 5. lecture: are you on track to finish before bedtime?
   if (!h.lecture && !lateNight && toExam !== 0) {
-    const left = Math.max(0, st.targetMin - (x.lectureMin || 0));
+    const left = Math.max(0, st.targetMin - lectureTotal(t));
     const latest = BEDTIME - left - 45;                 // 45 min for notes + check-in
     if (nowM >= latest) add('lecture', 82, 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
     else if (nowM >= latest - 120) add('lecture', 66, `${fmtM(left)} of lecture left today`, `Start by ${clock(latest)} to finish before 10 pm.`, 'learn');
@@ -995,15 +996,69 @@ function renderAssist() {
     + (chatBusy ? `<div class="w">Thinking…</div>` : '');
 }
 
+/* ---------------- LAPTOP LINK (Laptop Guard on Windows) ---------------- */
+let laptopInfo = null, laptopTimer = null;
+function laptopUrl() {
+  let a = (set().laptopAddr || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!a) return '';
+  if (!/:\d+$/.test(a)) a += ':8765';
+  return 'http://' + a;
+}
+function laptopSummary() {
+  const st = set(), t = todayStr(), days = [];
+  for (let i = 59; i >= 0; i--) {
+    const d = addDays(t, -i), x = S.days[d] || {};
+    if (d < st.startDate) continue;
+    days.push({ date:d, score:score(d), total:total(d), lecture:(x.lectureMin||0), focus:x.focusMin||0, skip:x.unlocked === 'skip' });
+  }
+  const by = {}; for (let i = 0; i < 14; i++) { const bs = (S.days[addDays(t,-i)]||{}).bySubject || {}; for (const k in bs) { const n = (SUBJ[k]||{short:k}).short; by[n] = (by[n]||0) + bs[k]; } }
+  const x = S.days[t] || {}, p = planOf(t);
+  return {
+    date:t, streak:streak(), todayText: nice(t) + ' · ' + p.text, planNote:p.note,
+    today:{ done:score(t), total:total(t), lecture:x.lectureMin||0, focus:x.focusMin||0, maths: x.maths ? x.maths.score + '/10' : '—' },
+    blocks:((S.cal && S.cal[t]) || []).map(b => ({ s:b.s, e:b.e, title:b.title })),
+    deadlines:(S.deadlines||[]).filter(d => !d.done).map(d => ({ what:d.what, days:diffDays(t, d.due), test:d.type === 'test' })).sort((a,b) => a.days - b.days).slice(0, 10),
+    week:Array.from({length:7}, (_,i) => { const d = addDays(t,i); return { day:DOW[parse(d).getDay()] + ' ' + parse(d).getDate(), text:planOf(d).text }; }),
+    days, bySubject:by,
+  };
+}
+async function laptopSync(manual) {
+  const url = laptopUrl(), st = set();
+  if (!url || !st.laptopPin) { if (manual) toast('Add the laptop address and PIN first'); return; }
+  const t = todayStr(), x = S.days[t] || {};
+  const lastCheckin = Object.keys(S.days).filter(d => S.days[d].unlocked).sort().pop() || '';
+  const h = habits(t);
+  const body = { checkedIn: lastCheckin, blockOn: !!st.blockOn && !!st.laptopBlock, blockFrom: st.blockFrom, startDate: st.startDate,
+    blockWords: (st.laptopSites ?? 'instagram, netflix, hotstar, prime video, reddit, facebook').split(',').map(w => w.trim()).filter(Boolean),
+    blockApps: (st.laptopApps || '').split(',').map(w => w.trim()).filter(Boolean),
+    lectureWords: ['unacademy'], planText: planOf(t).text,
+    targets: { done: Object.values(h).filter(Boolean).length, total: Object.keys(h).length },
+    summary: laptopSummary() };
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(url + '/api/study/state', { method:'POST', signal:ctl.signal, headers:{ 'Content-Type':'application/json', 'X-PIN': st.laptopPin }, body: JSON.stringify(body) });
+    if (r.status === 401) throw new Error('Wrong PIN');
+    const j = await r.json();
+    if (j.date === t) { const xd = day(t); if ((j.lectureMin||0) !== (xd.lectureLaptop||0)) { xd.lectureLaptop = j.lectureMin || 0; save(); } }
+    laptopInfo = { ok:true, at:new Date(), min:j.lectureMin || 0, blocking:j.blocking };
+    if (manual) toast('Laptop linked'); if (tab === 'settings' || manual) render();
+  } catch(e) {
+    laptopInfo = { ok:false, at:new Date(), err: e.message === 'Wrong PIN' ? 'Wrong PIN' : 'Laptop not reachable (is it on, with Laptop Guard and Tailscale running?)' };
+    if (manual) { toast(laptopInfo.err); render(); }
+  }
+}
+function startLaptopSync() { clearInterval(laptopTimer); laptopTimer = setInterval(() => laptopSync(), 5 * 60000); laptopSync(); }
+
 /* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
 function openStudy(sect) { A && A.openUrl(set().studyUrl + '#' + sect); }
 function renderLearn() {
-  const st = set(), t = todayStr(), x = S.days[t] || {}, h = habits(t), lm = x.lectureMin || 0;
+  const st = set(), t = todayStr(), x = S.days[t] || {}, h = habits(t), lm = lectureTotal(t);
   let html = `<div class="modepill"><button class="${st.offline?'':'on'}" onclick="set().offline=false; save(); render()">${IC.spark.replace('class="i"','class="i" style="width:15px;height:15px;display:inline;vertical-align:-3px"')} AI notes</button>
     <button class="${st.offline?'on':''}" onclick="set().offline=true; save(); render()">Offline mode</button></div>`;
   // step 1
   html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.lecture?'done':''}">${h.lecture?'✓':'1'}</span>Watch today's lecture</div>
     <h3 class="num">${x.lectureManual ? 'Watched on laptop' : `${lm} / ${st.targetMin} min`}</h3>
+    ${x.lectureLaptop ? `<div class="w">Phone ${x.lectureMin||0} min + laptop ${x.lectureLaptop} min</div>` : ''}
     ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/st.targetMin*100)}%"></div></div>`}
     <div class="group" style="margin-top:14px;background:#0A0A0B">
       <button class="item" onclick="A && A.openApp(set().lectureApp)"><div class="tx"><b>Open ${esc(st.lectureLabel)}</b><span>Time there counts automatically</span></div>${IC.chev}</button>
@@ -1106,7 +1161,7 @@ function submitCheckin() {
   const x = day(t);
   x.topicsToday = (x.topicsToday||0) + ci.topics.length;
   if (!x.unlocked || x.unlocked === 'skip') { x.unlocked = 'photos'; x.checkinAt = pad(now.getHours())+':'+pad(now.getMinutes()); }
-  newCi(); save(true); closeSheet(); toast('Checked in. Apps unlocked'); render();
+  newCi(); save(true); closeSheet(); toast('Checked in. Apps unlocked'); render(); laptopSync();
 }
 
 function openCode() {
@@ -1121,7 +1176,7 @@ function submitCode() {
   if (!A || !A.checkCode(v)) { toast('That code doesn\'t match today'); return; }
   const x = day(todayStr()), now = new Date();
   x.unlocked = 'code'; x.checkinAt = pad(now.getHours())+':'+pad(now.getMinutes());
-  save(true); closeSheet(); toast('Unlocked for today'); render();
+  save(true); closeSheet(); toast('Unlocked for today'); render(); laptopSync();
 }
 
 function openSkip() {
@@ -1135,7 +1190,7 @@ function openSkip() {
 function submitSkip() {
   const v = $('#skipIn').value.trim(); if (v.length < 15) return;
   const x = day(todayStr()); x.unlocked = 'skip'; x.skipReason = v;
-  save(true); closeSheet(); toast('Skipped. Back at it tomorrow'); render();
+  save(true); closeSheet(); toast('Skipped. Back at it tomorrow'); render(); laptopSync();
 }
 
 /* ---------------- block screen ---------------- */
@@ -1462,6 +1517,20 @@ function renderSettings() {
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['app','App info',null]]
       .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
   </div>
+  <div class="label">Laptop (Laptop Guard)</div><div class="group">
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Laptop address</b><span>Same as in the Laptop Guard app (Tailscale address, e.g. 100.x.x.x)</span></div>
+      <input placeholder="100.x.x.x" value="${esc(st.laptopAddr || '')}" onchange="set().laptopAddr=this.value.trim(); save(true)"></div>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Laptop PIN</b><span>${st.laptopPin ? 'Saved' : 'From the Laptop Guard tray: Show address, PIN…'}</span></div>
+      <input type="password" inputmode="numeric" autocomplete="off" placeholder="${st.laptopPin ? '••••••' : 'PIN'}" onchange="if(this.value.trim()){set().laptopPin=this.value.trim(); save(true); this.value=''; laptopSync(true)}"></div>
+    <button class="item" onclick="laptopSync(true)"><div class="tx"><b>Test the link</b><span>${laptopInfo ? (laptopInfo.ok ? `Linked · lecture on laptop today ${laptopInfo.min} min · ${laptopInfo.blocking ? 'laptop locked' : 'laptop unlocked'}` : esc(laptopInfo.err)) : 'Not checked yet'}</span></div>${IC.chev}</button>
+    <div class="item"><div class="tx"><b>Block on the laptop too</b><span>Until today's check-in, same times as the phone</span></div>
+      <button class="sw ${st.laptopBlock?'on':''}" onclick="set().laptopBlock=!set().laptopBlock; save(true); laptopSync(); render()"></button></div>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Sites to block (laptop)</b><span>Words in the tab title, comma separated</span></div>
+      <input value="${esc(st.laptopSites ?? 'instagram, netflix, hotstar, prime video, reddit, facebook')}" onchange="set().laptopSites=this.value; save(true); laptopSync()"></div>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Apps to block (laptop)</b><span>Program names, comma separated, e.g. steam, discord</span></div>
+      <input value="${esc(st.laptopApps || '')}" placeholder="steam, epicgameslauncher" onchange="set().laptopApps=this.value; save(true); laptopSync()"></div>
+    <div class="item"><div class="tx"><span>Unacademy time on the laptop counts toward your lecture target automatically. Dashboard: Laptop Guard tray → Open study dashboard.</span></div></div>
+  </div>
   <div class="label">Assistant (Gemini)</div><div class="group">
     <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Gemini API key</b><span>${st.geminiKey ? 'Saved on this phone only' : 'Free from aistudio.google.com → Get API key. Paste it here once.'}</span></div>
       <input type="password" autocomplete="off" placeholder="${st.geminiKey ? '••••••••  (paste a new key to replace)' : 'Paste your key'}" onchange="if(this.value.trim()){set().geminiKey=this.value.trim(); save(true); this.value=''; toast('Key saved'); render()}"></div>
@@ -1509,7 +1578,7 @@ window.onAndroidBack = () => {
   if (tab !== 'today') { openTab('today'); return true; }
   return false;
 };
-window.onAppResume = () => { if (!S) return; pullPhone(); checkUpdate(); if (!$('#sheet').classList.contains('show')) render(); };
+window.onAppResume = () => { if (!S) return; pullPhone(); checkUpdate(); laptopSync(); if (!$('#sheet').classList.contains('show')) render(); };
 
 /* ---------------- updates ---------------- */
 const UPDATE_URL = 'https://raw.githubusercontent.com/ndsarode17-ctrl/ndsarode-apps/main/latest.json';
@@ -1534,7 +1603,7 @@ function updateCard() {
 }
 
 /* ---------------- start ---------------- */
-load(); pullPhone(); save(true); render(); checkUpdate();
+load(); pullPhone(); save(true); render(); checkUpdate(); startLaptopSync();
 window.appReady = true;
 try { const js = A && A.ready(); if (js) eval(js); } catch(e) {}
 </script>
