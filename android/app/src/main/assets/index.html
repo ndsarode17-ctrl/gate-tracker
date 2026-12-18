@@ -34,7 +34,7 @@
   .view { display:none; flex-direction:column; gap:12px; }
   .view.active { display:flex; }
   .label { color:var(--muted); font-size:13px; margin:14px 4px -2px; display:flex; justify-content:space-between; }
-  .label a { color:var(--text); text-decoration:none; }
+  .label a { color:var(--text); text-decoration:none; padding:8px 12px; margin:-8px -8px -8px 0; border-radius:14px; background:var(--s2, #1a1a1c); font-size:12.5px; }
   .rdot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--red); flex:none; }
 
   .pill { height:56px; border-radius:28px; border:0; background:var(--s2); font-size:16px; font-weight:500; padding:0 22px;
@@ -1368,7 +1368,7 @@ function renderFocus() {
   if (ts.running) {
     html += `<button class="pill" onclick="A.stopTimer(); setTimeout(render, 300)">Stop</button>`;
   } else {
-    html += `<div class="chips scroll">${PLAN_SUBJ.map(k => `<button class="chip ${k===focusSubj?'on':''}" onclick="focusSubj='${k}'; render()"><span class="sd" style="background:${SUBJ[k].color}"></span>${SUBJ[k].short}</button>`).join('')}</div>
+    html += `<div class="group"><div class="item"><div class="tx"><b>Subject</b></div><select class="sm" onchange="focusSubj=this.value; render()">${PLAN_SUBJ.map(k => `<option value="${k}" ${k===focusSubj?'selected':''}>${SUBJ[k].short}</option>`).join('')}</select></div></div>
       <div class="seg">${lens.map(([f,b]) => `<button class="${st.focusLen===f?'on':''}" onclick="set().focusLen=${f}; set().breakLen=${b}; save(); render()">${f} / ${b}</button>`).join('')}</div>
       <button class="pill white" onclick="startFocus()">${IC.play} Start focus</button>`;
   }
@@ -1628,13 +1628,13 @@ function renderSettings() {
       + `<div class="item"><div class="tx"><span>Claude's weekly plan in your calendar overrides these on the days it covers.</span></div></div>`)}
   ${fold('Reminder times', `${sw('remindersOn','Daily reminders','')}${time('remindMorning','Morning plan')}${time('remindRevision','Revision due')}${time('remindCheckin','Evening check-in')}${time('remindSummary','Nightly summary')}`)}
   ${fold('Laptop blocking lists', `<div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Sites (tab title words)</b></div>
-      <input value="${esc(st.laptopSites ?? 'instagram, netflix, hotstar, prime video, reddit, facebook')}" onchange="set().laptopSites=this.value; save(true); laptopSync()"></div>
+      <textarea rows="3" onchange="set().laptopSites=this.value; save(true); laptopSync()">${esc(st.laptopSites ?? 'instagram, netflix, hotstar, prime video, reddit, facebook')}</textarea></div>
     <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Apps (program names)</b></div>
-      <input value="${esc(st.laptopApps || '')}" placeholder="steam, epicgameslauncher" onchange="set().laptopApps=this.value; save(true); laptopSync()"></div>`)}
+      <textarea rows="2" placeholder="steam, epicgameslauncher" onchange="set().laptopApps=this.value; save(true); laptopSync()">${esc(st.laptopApps || '')}</textarea></div>`)}
   ${fold('Backups and fixes', `<div class="item"><div class="tx"><b>Watched today's lecture on another device</b><span>Only if the laptop link isn't working</span></div>
       <button class="sw ${(S.days[todayStr()]||{}).lectureManual?'on':''}" onclick="day(todayStr()).lectureManual=!day(todayStr()).lectureManual; save(); render()"></button></div>
     <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Study page link</b><span>Change only if you make a new page</span></div>
-      <input value="${esc(st.studyUrl)}" onchange="set().studyUrl=this.value.trim(); save(); render()"></div>`)}
+      <textarea rows="2" onchange="set().studyUrl=this.value.trim(); save(); render()">${esc(st.studyUrl)}</textarea></div>`)}
   <div class="group" style="margin-top:12px">
     <button class="item" onclick="checkUpdate(true)"><div class="tx"><b>Check for updates</b><span>${upd ? 'Build '+upd.versionCode+' available' : 'GATE Tracker build '+myVersion()}</span></div>${IC.chev}</button>
   </div>`;
