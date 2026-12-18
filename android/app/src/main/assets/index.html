@@ -343,6 +343,10 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 const ROTATION = { 1:'SA', 2:'GEO', 3:'SA', 4:'GEO', 5:'SUR', 6:'MATH', 0:'REV' };
 // AI plan from Google Calendar (made on the Claude study page) wins over the fixed plan
 function planOf(d) {
+  const ov = S.overrides && S.overrides[d];
+  if (ov && (SUBJ[ov.key] || ov.key === 'REV'))
+    return ov.key === 'REV' ? { key:'REV', type:'rev', text:'Review day', note: ov.note || 'Changed by you.' }
+      : { key:ov.key, type:'college', text:SUBJ[ov.key].short + ' day', note: ov.note || 'Changed by you.' };
   const ev = S.cal && S.cal[d];
   if (ev && ev.length) {
     const main = ev.find(e => e.key !== 'REV') || ev[0];
@@ -541,6 +545,8 @@ function renderToday() {
   if (trkMode === 'cal') { $('#v-today').innerHTML = html + '<div id="trkBody" style="display:flex;flex-direction:column;gap:12px"></div>'; renderPlan('#trkBody'); return; }
   if (trkMode === 'due') { $('#v-today').innerHTML = html + '<div id="trkBody" style="display:flex;flex-direction:column;gap:12px"></div>'; renderDeadlines(); return; }
 
+  html += `<button class="item" onclick="openAssist()" style="background:var(--s1);border-radius:28px;box-shadow:inset 0 0 0 1px var(--line);min-height:52px">
+    <div class="ic" style="width:32px;height:32px">${IC.spark}</div><div class="tx"><span style="margin:0;color:var(--muted);font-size:15px">Tell the app what changed…</span></div></button>`;
   html += updateCard();
   const perms = permIssues();
   if (perms.length) {
@@ -758,7 +764,7 @@ function renderDeadlines() {
   } else html += `<div class="empty">No deadlines yet. Add assignments, journals, submissions and orals here.</div>`;
   $('#trkBody').innerHTML = html;
 }
-function addDeadline() {
+function addDeadline(silent) {
   const f = dlForm, what = (f.what || '').trim();
   if (!what) return toast('Write what is due');
   if (!f.due) return toast('Pick a due date');
@@ -773,16 +779,162 @@ function addDeadline() {
   }
   S.deadlines.push(x); dlForm = null;
   save(true); A && A.rescheduleReminders && A.rescheduleReminders();
-  toast(x.cal ? 'Added, and saved to your calendar' : 'Added'); render();
+  if (!silent) { toast(x.cal ? 'Added, and saved to your calendar' : 'Added'); render(); }
 }
 function toggleDeadline(id) { const x = S.deadlines.find(d => d.id === id); if (!x) return; x.done = !x.done; save(); render(); }
-function deleteDeadline(id) {
+function deleteDeadline(id, silent) {
   const i = S.deadlines.findIndex(d => d.id === id); if (i < 0) return;
   const x = S.deadlines[i];
   if (x.cal && A && A.deleteEvent) { try { A.deleteEvent(x.cal); } catch(e) {} }
-  S.deadlines.splice(i, 1); save(); render();
+  S.deadlines.splice(i, 1); save(); if (!silent) render();
 }
 
+
+/* ---------------- ASSISTANT: Gemini with tool calling ----------------
+   The AI can only use the tools below. Every change can be undone. */
+const DAYNAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const KEYS_ALL = ['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV'];
+const TOOLS = [{ functionDeclarations: [
+  { name:'set_date', description:'Change one of the term dates used for the plan.',
+    parameters:{ type:'OBJECT', properties:{ field:{ type:'STRING', enum:['beeExam','semStart','prepStart','examStart','examEnd','startDate'], description:'beeExam = BEE backlog exam day, semStart = Sem IV start, prepStart = end-sem prep start, examStart/examEnd = end-sem exams, startDate = when the app plan and blocking start' }, date:{ type:'STRING', description:'YYYY-MM-DD' } }, required:['field','date'] } },
+  { name:'set_weekday_subject', description:'Set which subject gets the evening video block on a weekday (repeats every week). REV = review day.',
+    parameters:{ type:'OBJECT', properties:{ day:{ type:'STRING', enum:DAYNAMES }, subject:{ type:'STRING', enum:KEYS_ALL } }, required:['day','subject'] } },
+  { name:'set_day_plan', description:'Override the plan for one date only, e.g. a test tomorrow or a holiday.',
+    parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'YYYY-MM-DD' }, subject:{ type:'STRING', enum:KEYS_ALL }, note:{ type:'STRING', description:'short reason shown in the app' } }, required:['date','subject'] } },
+  { name:'clear_day_plan', description:'Remove a one-day override.', parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING' } }, required:['date'] } },
+  { name:'set_setting', description:'Change an app setting.',
+    parameters:{ type:'OBJECT', properties:{
+      name:{ type:'STRING', enum:['targetMin','blockFrom','blockOn','focusLen','breakLen','remindMorning','remindRevision','remindCheckin','remindersOn','offline'],
+        description:'targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline = true or false; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times' },
+      value:{ type:'STRING' } }, required:['name','value'] } },
+  { name:'add_deadline', description:'Add an assignment, journal, submission or other deadline.',
+    parameters:{ type:'OBJECT', properties:{ what:{ type:'STRING' }, due:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' },
+      subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE',''] }, teacher:{ type:'STRING' } }, required:['what','due'] } },
+  { name:'update_deadline', description:'Mark a deadline done, move its date, or delete it. Find it by words from its name.',
+    parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' }, action:{ type:'STRING', enum:['done','undone','move','delete'] }, due:{ type:'STRING', description:'new YYYY-MM-DD for move' } }, required:['match','action'] } },
+  { name:'mark_lecture_on_laptop', description:'Count today\'s lecture as done because it was watched on the laptop.',
+    parameters:{ type:'OBJECT', properties:{ done:{ type:'BOOLEAN' } }, required:['done'] } },
+]}];
+
+function assistContext() {
+  const st = set(), t = todayStr();
+  const week = Array.from({length:7}, (_,i) => { const d = addDays(t,i); return `${d} ${DOW[parse(d).getDay()]}: ${planOf(d).text}`; }).join('\n');
+  const dls = (S.deadlines||[]).map(x => `- ${x.what} (${x.subject||'other'}) due ${x.due}${x.time?' '+x.time:''}${x.done?' [done]':''}`).join('\n') || 'none';
+  const h = habits(t);
+  return `You are the assistant inside GATE Tracker, a study app for a second-year Civil Engineering student in India preparing for GATE CE 2029 alongside college.
+Today is ${t} (${DAYNAMES[parse(t).getDay()]}), time ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}.
+Change the app only with the tools. If the user asks for something no tool can do, say so in one sentence and suggest where (for example: tutor class times and AI notes are on the Claude study page; new features need an app update from Claude).
+Reply in 1-3 short, simple English sentences (English is not their first language). Resolve relative dates like "tomorrow" or "next Monday" yourself.
+Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH GATE maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical (backlog), GATE other GATE subject, REV review day.
+Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
+Today's targets: ${JSON.stringify(h)}
+Next 7 days:\n${week}
+Deadlines:\n${dls}`;
+}
+
+function runTool(name, a) {
+  const st = set(), okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || ''), okTime = v => /^\d{2}:\d{2}$/.test(v || '');
+  switch (name) {
+    case 'set_date':
+      if (!okDate(a.date) || !(a.field in DEFAULTS)) return 'Invalid date';
+      st[a.field] = a.date; return `${a.field} set to ${nice(a.date)}`;
+    case 'set_weekday_subject': {
+      const d = DAYNAMES.indexOf(a.day); if (d < 0 || !KEYS_ALL.includes(a.subject)) return 'Invalid day or subject';
+      st.timetable = Object.assign({}, st.timetable || {}); st.timetable[d] = a.subject;
+      return `${a.day}s: ${a.subject === 'REV' ? 'review day' : SUBJ[a.subject].short}`; }
+    case 'set_day_plan':
+      if (!okDate(a.date) || !KEYS_ALL.includes(a.subject)) return 'Invalid date or subject';
+      S.overrides = S.overrides || {}; S.overrides[a.date] = { key:a.subject, note:a.note || '' };
+      return `${nice(a.date)}: ${a.subject === 'REV' ? 'review day' : SUBJ[a.subject].short}${a.note ? ' (' + a.note + ')' : ''}`;
+    case 'clear_day_plan':
+      if (S.overrides) delete S.overrides[a.date]; return `${a.date}: back to the normal plan`;
+    case 'set_setting': {
+      const v = String(a.value);
+      if (['blockOn','remindersOn','offline'].includes(a.name)) st[a.name] = /^(true|on|yes|1)$/i.test(v);
+      else if (['targetMin','focusLen','breakLen'].includes(a.name)) { const n = parseInt(v, 10); if (!(n > 0 && n <= 300)) return 'Invalid number'; st[a.name] = n; }
+      else { if (!okTime(v)) return 'Invalid time'; st[a.name] = v; }
+      if (a.name.startsWith('remind') && A) A.rescheduleReminders();
+      return `${a.name} = ${st[a.name]}`; }
+    case 'add_deadline': {
+      if (!a.what || !okDate(a.due)) return 'Need what and a date';
+      dlForm = { subject: a.subject || '', what: a.what, teacher: a.teacher || '', due: a.due, time: okTime(a.time) ? a.time : '' };
+      addDeadline(true); return `Deadline: ${a.what}, ${nice(a.due)}`; }
+    case 'update_deadline': {
+      const m = (a.match || '').toLowerCase().split(/\s+/).filter(Boolean);
+      const x = (S.deadlines || []).find(d => m.every(w => d.what.toLowerCase().includes(w))) || (S.deadlines || []).find(d => m.some(w => d.what.toLowerCase().includes(w)));
+      if (!x) return 'No matching deadline';
+      if (a.action === 'done') x.done = true; else if (a.action === 'undone') x.done = false;
+      else if (a.action === 'move') { if (!okDate(a.due)) return 'Invalid date'; x.due = a.due; }
+      else if (a.action === 'delete') { deleteDeadline(x.id, true); return `Deleted: ${x.what}`; }
+      return `${x.what}: ${a.action === 'move' ? 'moved to ' + nice(a.due) : a.action}`; }
+    case 'mark_lecture_on_laptop':
+      day(todayStr()).lectureManual = !!a.done; return a.done ? 'Lecture counted as done (laptop)' : 'Laptop mark removed';
+  }
+  return 'Unknown tool';
+}
+
+let chat = [], chatBusy = false, undoSnap = null;
+const pendingAI = {};
+window.onGemini = (id, code, body) => { const f = pendingAI[id]; delete pendingAI[id]; f && f(code, body); };
+function callGemini(contents) {
+  return new Promise((res) => {
+    const st = set(), id = uid();
+    pendingAI[id] = (code, body) => res({ code, body });
+    A.gemini(id, st.geminiKey, st.geminiModel || 'gemini-flash-latest', JSON.stringify({
+      systemInstruction: { parts:[{ text: assistContext() }] }, contents, tools: TOOLS,
+      generationConfig: { temperature: 0.2, maxOutputTokens: 400 } }));
+  });
+}
+async function askAssistant(text) {
+  text = (text || '').trim(); if (!text || chatBusy) return;
+  if (!A) return toast('Works in the phone app');
+  if (!set().geminiKey) { openTab('settings'); return toast('Add your Gemini key in Settings first'); }
+  chat.push({ role:'user', text }); chatBusy = true; renderAssist();
+  const contents = chat.slice(-8).filter(m => m.role !== 'note').map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts:[{ text:m.text }] }));
+  let { code, body } = await callGemini(contents);
+  if (code === 404 && !set().geminiModel) { set().geminiModel = 'gemini-2.5-flash'; ({ code, body } = await callGemini(contents)); }
+  chatBusy = false;
+  if (code !== 200) {
+    chat.push({ role:'note', text: code === 429 ? 'Gemini is busy or the daily limit is reached. Try again in a bit.' : code === 400 || code === 403 ? 'Gemini refused the request. Check your API key in Settings.' : 'Could not reach Gemini. Check your internet.' });
+    return renderAssist();
+  }
+  let parts = [];
+  try { parts = JSON.parse(body).candidates[0].content.parts || []; } catch(e) {}
+  const calls = parts.filter(p => p.functionCall), said = parts.filter(p => p.text).map(p => p.text).join(' ').trim();
+  if (calls.length) {
+    undoSnap = JSON.stringify(S);
+    const done = calls.map(c => runTool(c.functionCall.name, c.functionCall.args || {}));
+    save(true);
+    chat.push({ role:'model', text: said || 'Done.', actions: done, undo: true });
+  } else chat.push({ role:'model', text: said || 'Sorry, I didn\'t get that. Try again in other words.' });
+  renderAssist(); render();
+}
+function undoAssist() {
+  if (!undoSnap) return;
+  const before = JSON.parse(undoSnap), keep = new Set((before.deadlines || []).map(d => d.id));
+  for (const d of (S.deadlines || [])) if (!keep.has(d.id) && d.cal && A && A.deleteEvent) { try { A.deleteEvent(d.cal); } catch(e) {} }
+  S = before; undoSnap = null; save(true);
+  chat.forEach(m => m.undo = false); chat.push({ role:'note', text:'Undone.' });
+  renderAssist(); render();
+}
+function openAssist() {
+  sheet(`<h2>Ask</h2><div class="w">Tell the app what changed, in plain words. For example: "BEE exam moved to 9 Jan", "tomorrow is a Surveying test, plan Surveying", "add Geotech assignment due Monday 10 am", "lecture target 90 min".</div>
+    <div id="chatBox" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="inrow" style="display:flex;gap:8px"><input id="askIn" placeholder="Type here…" onkeydown="if(event.key==='Enter'){askAssistant(this.value); this.value=''}">
+      <button class="pill white" style="flex:none" onclick="askAssistant($('#askIn').value); $('#askIn').value=''">Send</button></div>`);
+  renderAssist();
+  setTimeout(() => $('#askIn') && $('#askIn').focus(), 300);
+}
+function renderAssist() {
+  const box = $('#chatBox'); if (!box) return;
+  box.innerHTML = chat.slice(-10).map(m => m.role === 'user'
+    ? `<div style="align-self:flex-end;background:#fff;color:#000;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:85%">${esc(m.text)}</div>`
+    : m.role === 'note' ? `<div class="w" style="text-align:center">${esc(m.text)}</div>`
+    : `<div style="align-self:flex-start;background:var(--s2);border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:90%">${esc(m.text)}
+        ${(m.actions||[]).length ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${m.actions.map(a => `<div style="font-size:13px;color:var(--muted)">✓ ${esc(a)}</div>`).join('')}</div>` : ''}
+        ${m.undo && undoSnap ? `<button class="pill sm" style="margin-top:8px" onclick="undoAssist()">Undo</button>` : ''}</div>`).join('')
+    + (chatBusy ? `<div class="w">Thinking…</div>` : '');
+}
 
 /* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
 function openStudy(sect) { A && A.openUrl(set().studyUrl + '#' + sect); }
@@ -1249,6 +1401,12 @@ function renderSettings() {
   <div class="label">Phone permissions</div><div class="group">
     ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['app','App info',null]]
       .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
+  </div>
+  <div class="label">Assistant (Gemini)</div><div class="group">
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Gemini API key</b><span>${st.geminiKey ? 'Saved on this phone only' : 'Free from aistudio.google.com → Get API key. Paste it here once.'}</span></div>
+      <input type="password" autocomplete="off" placeholder="${st.geminiKey ? '••••••••  (paste a new key to replace)' : 'Paste your key'}" onchange="if(this.value.trim()){set().geminiKey=this.value.trim(); save(true); this.value=''; toast('Key saved'); render()}"></div>
+    ${st.geminiKey ? `<button class="item" onclick="openAssist()"><div class="tx"><b>Open the assistant</b><span>Change dates, plan, deadlines and settings by typing</span></div>${IC.chev}</button>
+    <button class="item" onclick="set().geminiKey=''; save(true); render()"><div class="tx"><b style="color:var(--red)">Remove key</b></div></button>` : `<button class="item" onclick="A && A.openUrl('https://aistudio.google.com/apikey')"><div class="tx"><b>Get a free key</b><span>Opens Google AI Studio</span></div>${IC.chev}</button>`}
   </div>
   <div class="label">Check-in</div><div class="group">
     <div class="item"><div class="tx"><b>Offline mode</b><span>Check in with photos inside the app, without AI notes</span></div>

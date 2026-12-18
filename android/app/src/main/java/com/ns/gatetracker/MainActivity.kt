@@ -277,6 +277,29 @@ class MainActivity : Activity() {
             } catch (e: Exception) {}
         }
 
+        /** Calls Gemini on a background thread; the answer comes back through window.onGemini(id, status, body). */
+        @JavascriptInterface fun gemini(id: String, key: String, model: String, body: String) {
+            Thread {
+                var code = -1
+                var text: String
+                try {
+                    val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" +
+                        java.net.URLEncoder.encode(model, "UTF-8") + ":generateContent")
+                    val con = url.openConnection() as java.net.HttpURLConnection
+                    con.requestMethod = "POST"
+                    con.connectTimeout = 15000; con.readTimeout = 45000
+                    con.doOutput = true
+                    con.setRequestProperty("Content-Type", "application/json")
+                    con.setRequestProperty("x-goog-api-key", key)
+                    con.outputStream.use { it.write(body.toByteArray()) }
+                    code = con.responseCode
+                    text = (if (code in 200..299) con.inputStream else con.errorStream)?.bufferedReader()?.readText() ?: ""
+                } catch (e: Exception) { text = e.message ?: "network error" }
+                val js = "window.onGemini && onGemini(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(text) + ")"
+                runOnUiThread { web.evaluateJavascript(js, null) }
+            }.start()
+        }
+
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)
 
         @JavascriptInterface fun openUrl(url: String) {
