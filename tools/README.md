@@ -11,3 +11,4 @@
 - Term II 2026-27 (college schedule 15 Dec 2026): term 21 Dec 2026 – 30 Mar 2027, Sundays working, end-sem 1–13 Apr 2027, next term 1 Jun 2027. BEE backlog exam 7 Jan 2027. College 10:00–17:00.
 - Dates and weekday subjects are editable in the app (Settings), so date changes need no new build.
 - In-app assistant: Gemini (user's own free key in Settings, stored in state.json on the phone), tool calling via TOOLS/runTool in index.html; add a tool there to let the assistant control a new setting. One-day plan overrides live in S.overrides.
+- Laptop link: Laptop Guard (repo laptop-guard, laptop/study.py) gets POST /api/study/state from this app (X-PIN, Tailscale address in Settings), counts Unacademy time on the laptop, blocks chosen sites/apps until check-in, shows plan in the tray, and serves a local dashboard at http://127.0.0.1:8765/dashboard.
