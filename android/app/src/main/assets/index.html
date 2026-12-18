@@ -306,7 +306,7 @@ const diffDays = (a,b) => Math.round((parse(b)-parse(a))/864e5);
 const DEFAULTS = {
   startDate:'2026-12-21', blockOn:true, blockFrom:'00:00', blocked:[], lectureApp:'com.unacademyapp', lectureLabel:'Unacademy',
   targetMin:60, remindersOn:true, remindMorning:'07:30', remindRevision:'18:00', remindCheckin:'20:30',
-  studyUrl:'https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2027-01-21', timetable:null,
+  studyUrl:'https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY', focusLen:25, breakLen:5, beeExam:'2027-01-07', semStart:'2026-12-21', prepStart:'2027-03-11', examStart:'2027-04-01', examEnd:'2027-04-13', nextTerm:'2027-06-01', timetable:null,
 };
 let S;
 function load() {
@@ -315,6 +315,9 @@ function load() {
   try { S = JSON.parse(raw) || {}; } catch(e) { S = {}; }
   S.settings = Object.assign({}, DEFAULTS, S.settings || {});
   if (!S.settings.studyUrl) S.settings.studyUrl = DEFAULTS.studyUrl;
+  // term dates changed: Sem IV starts 21 Dec 2026 (college schedule, 15 Dec 2026)
+  if ((S.settings.v || 0) < 2) { S.settings.semStart = DEFAULTS.semStart; S.settings.v = 2; }
+  S.deadlines = S.deadlines || [];
   S.days = S.days || {}; S.topics = S.topics || []; S.photos = S.photos || [];
 }
 let saveTimer = null;
@@ -336,7 +339,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 // Phase 1: 21 Dec - 7 Jan  BEE backlog first, Udgam lecture after
 // Phase 2: 8 - 20 Jan      Head start on Structures + Geotech
 // Phase 3: from 21 Jan     College, then GATE after college (placeholder rotation until timetable)
-const ROTATION = { 1:'SA', 2:'GEO', 3:'SUR', 4:'SA', 5:'GEO', 6:'AI', 0:'REV' };
+// Sem IV video days (GATE value): Structures and Geotech most, maths steady, Surveying light. Sundays are working days.
+const ROTATION = { 1:'SA', 2:'GEO', 3:'SA', 4:'GEO', 5:'SUR', 6:'MATH', 0:'REV' };
 // AI plan from Google Calendar (made on the Claude study page) wins over the fixed plan
 function planOf(d) {
   const ev = S.cal && S.cal[d];
@@ -349,27 +353,25 @@ function planOf(d) {
   return basePlan(d);
 }
 function basePlan(d) {
-  const st = set(), dt = parse(d), dow = dt.getDay();
-  const exam = st.beeExam, sem = st.semStart;
+  const st = set(), dow = parse(d).getDay(), exam = st.beeExam;
   const lastOfMonth = parse(addDays(d,1)).getDate() === 1;
   if (d < st.startDate) return { key:null, type:'pre', text:'Before your plan starts', note:'Plan starts '+nice(st.startDate)+'.' };
+  if (d >= st.examStart && d <= st.examEnd) return { key:null, type:'exam', text:'End-sem exams', note:'Only the next paper. Past papers, formulas, sleep well.' };
+  if (d > st.examEnd && d < st.nextTerm) return { key:'GATE', type:'break', text:'Break: GATE catch-up', note:'Holiday days: two deep GATE blocks and one Udgam lecture.' };
   if (d < exam) {
     const left = diffDays(d, exam);
-    if (left <= 3) return { key:'BEE', type:'bee', text:'BEE only', note:left+' day'+(left>1?'s':'')+' to the backlog exam. Past papers and formulas, nothing else.' };
-    if (dow === 0) return { key:'BEE', type:'rev', text:'BEE revision + weekly plan', note:'Revise this week\'s BEE topics, then light revision of anything due.' };
-    return { key:'BEE', type:'bee', text:'BEE backlog + Udgam lecture', note:'Main block: BEE. Then one Udgam lecture with notes.' };
+    if (left <= 3) return { key:'BEE', type:'bee', text:'BEE only after college', note:left+' day'+(left>1?'s':'')+' to the backlog exam. Past papers and formulas, no new topics.' };
+    return { key:'BEE', type:'bee', text:'College + BEE backlog', note:'Evening main block: BEE. Keep up with today\'s college lectures in a 15-min recap.' };
   }
   if (d === exam) return { key:'BEE', type:'exam', text:'BEE exam day', note:'Quick formula look only. You\'ve got this.' };
-  if (d < sem) {
-    if (dow === 0) return { key:'REV', type:'rev', text:'Revision day + weekly plan', note:'Everything due, then plan next week.' };
-    const k = diffDays(addDays(exam,1), d) % 2 === 0 ? 'SA' : 'GEO';
-    return { key:k, type:'head', text:SUBJ[k].short+' head start + Udgam', note:'Get ahead before college starts on '+nice(sem)+'.' };
+  if (d >= st.prepStart) {
+    const order = ['SA','GEO','SUR','AI','CYB'], k = order[diffDays(st.prepStart, d) % order.length];
+    return { key:k, type:'prep', text:'End-sem prep: ' + SUBJ[k].short, note:diffDays(d, st.examStart) + ' days to end-sem. College subjects only: past papers and all 5 units.' };
   }
-  if (lastOfMonth) return { key:'REV', type:'rev', text:'Monthly revision', note:'Big revision: every subject from this month.' };
-  const tt = st.timetable && st.timetable[dow];
-  const k = tt || ROTATION[dow];
-  if (k === 'REV') return { key:'REV', type:'rev', text:'Revision day + weekly plan', note:'Revise everything due, then plan the week.' };
-  return { key:k, type:'college', text:SUBJ[k].short+' after college', note:(st.timetable ? '' : 'Placeholder until your timetable is in. ')+'College first, then the GATE block.' };
+  if (lastOfMonth) return { key:'REV', type:'rev', text:'Monthly revision', note:'After college: revise every subject from this month.' };
+  const k = (st.timetable && st.timetable[dow]) || ROTATION[dow];
+  if (k === 'REV') return { key:'REV', type:'rev', text:'Review day after college', note:'Clear revisions and weak topics. Make next week\'s plan on the study page.' };
+  return { key:k, type:'college', text:SUBJ[k].short+' after college', note:'College till 5, then the Udgam video for '+SUBJ[k].short+'.' };
 }
 
 /* ---------------- habits ---------------- */
@@ -434,6 +436,7 @@ function pullCalendar() {
     const status = {};
     for (const e of JSON.parse(A.calendarEvents(7, 45))) {
       const b = new Date(e.begin), en = new Date(e.end), d = ymd(b);
+      if (e.key === 'DUE') continue;   // deadlines are kept in the app itself
       if (e.key === 'STATUS') {   // daily revision status written by the study page
         const left = +((e.title.match(/(\d+) to revise/) || [])[1] || 0), done = +((e.title.match(/(\d+) done/) || [])[1] || 0);
         const all = (e.tasks || '').split('\n').map(x => x.replace(/^•\s*/, '').trim()).filter(Boolean);
@@ -499,6 +502,7 @@ const TITLES = { today:'Tracker', learn:'Learn', notes:'Revise', quiz:'Quiz', fo
 let trkMode = 'day';
 function openTab(t) {
   if (t === 'plan') { t = 'today'; trkMode = 'cal'; }
+  if (t === 'deadlines') { t = 'today'; trkMode = 'due'; }
   if (!TITLES[t]) t = 'today';
   tab = t;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
@@ -532,8 +536,10 @@ function permIssues() {
 }
 function renderToday() {
   const t = todayStr(), st = set(), x = S.days[t] || {}, sk = skipsThisWeek();
-  let html = `<div class="seg"><button class="${trkMode==='day'?'on':''}" onclick="trkMode='day'; render()">Today</button><button class="${trkMode==='cal'?'on':''}" onclick="trkMode='cal'; render()">Calendar</button></div>`;
+  const openDue = (S.deadlines || []).filter(x => !x.done && diffDays(t, x.due) <= 2).length;
+  let html = `<div class="seg"><button class="${trkMode==='day'?'on':''}" onclick="trkMode='day'; render()">Today</button><button class="${trkMode==='cal'?'on':''}" onclick="trkMode='cal'; render()">Calendar</button><button class="${trkMode==='due'?'on':''}" onclick="trkMode='due'; render()">Deadlines${openDue ? ' · ' + openDue : ''}</button></div>`;
   if (trkMode === 'cal') { $('#v-today').innerHTML = html + '<div id="trkBody" style="display:flex;flex-direction:column;gap:12px"></div>'; renderPlan('#trkBody'); return; }
+  if (trkMode === 'due') { $('#v-today').innerHTML = html + '<div id="trkBody" style="display:flex;flex-direction:column;gap:12px"></div>'; renderDeadlines(); return; }
 
   html += updateCard();
   const perms = permIssues();
@@ -632,6 +638,20 @@ function suggestions() {
     add('exam', toExam <= 3 ? 95 : 84, toExam === 0 ? 'BEE exam today' : `BEE exam in ${toExam} day${toExam > 1 ? 's' : ''}`,
       toExam === 0 ? 'Quick formula look only. You\'ve prepared for this.' : toExam <= 3 ? 'Past papers and formulas only. No new topics.' : 'Mix past papers into every BEE block this week.', 'today');
 
+  // 2b. end-sem exams
+  const toEnd = diffDays(t, st.examStart);
+  if (toEnd > 0 && toEnd <= 21 && !lateNight)
+    add('exam', toEnd <= 7 ? 93 : 80, `End-sem in ${toEnd} days`, toEnd <= 7 ? 'Past papers every day. Revise formulas before sleep.' : 'College subjects only now. Cover all 5 units of each paper.', 'today');
+
+  // 2c. deadlines (assignments, submissions)
+  for (const dl of (S.deadlines || []).filter(x => !x.done)) {
+    const dd = diffDays(t, dl.due), nm = `${dl.what}${dl.subject ? ' (' + (SUBJ[dl.subject]||{short:dl.subject}).short + ')' : ''}`;
+    if (dd < 0) add('due', 91, `Overdue: ${nm}`, `Was due ${nice(dl.due)}. Finish it today and submit.`, 'deadlines');
+    else if (dd === 0) add('due', 92, `Due today: ${nm}`, dl.time ? `By ${dl.time}. Do it first.` : 'Do it first, before anything new.', 'deadlines');
+    else if (dd === 1) add('due', 87, `Due tomorrow: ${nm}`, 'Finish it tonight before the Udgam video.', 'deadlines');
+    else if (dd <= 3) add('due', 70, `${nm} due in ${dd} days`, 'Start it today: 30 minutes is enough to break the ice.', 'deadlines');
+  }
+
   // 3. weak quiz result in the last 3 days (from the study page)
   if (on && on.weak && !lateNight)
     add('weak', 86, `Revise ${on.weak.name}`, `You scored ${on.weak.score}% on it (${(SUBJ[on.weak.k]||SUBJ.GATE).short}). Re-read your notes and write it again from memory today.`, 'notes');
@@ -710,6 +730,59 @@ function suggestionsCard() {
       <div class="ic ${i === 0 && s.pri >= 80 ? 'red' : ''}" style="${i === 0 && s.pri >= 80 ? '' : 'color:#fff'}">${s.pri >= 80 ? IC.warn : IC.spark}</div>
       <div class="tx"><b>${esc(s.text)}</b><span>${esc(s.why)}</span></div>${s.go ? IC.chev : ''}</${s.go ? 'button' : 'div'}>`).join('')}</div>`;
 }
+
+/* ---------------- DEADLINES: assignments and submissions ---------------- */
+let dlForm = null;
+function renderDeadlines() {
+  const t = todayStr(), list = (S.deadlines || []).slice().sort((a,b) => (a.done - b.done) || (a.due < b.due ? -1 : 1));
+  if (!dlForm) dlForm = { subject:'SA', what:'', teacher:'', due:addDays(t, 3), time:'' };
+  const f = dlForm;
+  const when = d => { const n = diffDays(t, d); return n < 0 ? `overdue by ${-n} day${n < -1 ? 's' : ''}` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
+  let html = `<div class="label">Add a deadline</div><div class="group">
+    <div class="item"><input id="dlWhat" placeholder="What is due? e.g. Geotech assignment 2" value="${esc(f.what)}" oninput="dlForm.what=this.value"></div>
+    <div class="item"><div class="tx"><b>Subject</b></div>
+      <select class="sm" onchange="dlForm.subject=this.value">${['SA','GEO','SUR','AI','CYB','BEE','MATH','GATE'].map(k => `<option value="${k}" ${k===f.subject?'selected':''}>${SUBJ[k].short}</option>`).join('')}<option value="" ${f.subject===''?'selected':''}>Other</option></select></div>
+    <div class="item"><div class="tx"><b>Due date</b></div><input type="date" value="${esc(f.due)}" onchange="dlForm.due=this.value"></div>
+    <div class="item"><div class="tx"><b>Time</b><span>Optional</span></div><input type="time" value="${esc(f.time)}" onchange="dlForm.time=this.value"></div>
+    <div class="item"><input placeholder="Teacher (optional)" value="${esc(f.teacher)}" oninput="dlForm.teacher=this.value"></div>
+  </div>
+  <button class="pill white" onclick="addDeadline()">Add deadline</button>
+  <div class="w" style="color:var(--dim);font-size:12.5px;text-align:center">Reminders 2 days before and on the day. Also saved to your Google Calendar.</div>`;
+  if (list.length) {
+    html += `<div class="label">Deadlines</div><div class="group">` + list.map(x => {
+      const n = diffDays(t, x.due), late = !x.done && n < 0, soon = !x.done && n >= 0 && n <= 1;
+      return `<div class="item" style="${x.done ? 'opacity:.45' : ''}">
+        <button class="ic ${x.done ? 'done' : late ? 'red' : ''}" style="border:0" onclick="toggleDeadline('${x.id}')">${x.done ? IC.check : ''}</button>
+        <div class="tx"><b>${esc(x.what)}</b><span style="${late ? 'color:var(--red)' : soon ? 'color:#fff' : ''}">${x.subject ? esc((SUBJ[x.subject]||{short:x.subject}).short) + ' · ' : ''}${esc(nice(x.due))}${x.time ? ' ' + esc(x.time) : ''} · ${x.done ? 'done' : when(x.due)}${x.teacher ? ' · ' + esc(x.teacher) : ''}</span></div>
+        <button class="pill ghost sm" onclick="deleteDeadline('${x.id}')">Delete</button></div>`; }).join('') + `</div>`;
+  } else html += `<div class="empty">No deadlines yet. Add assignments, journals, submissions and orals here.</div>`;
+  $('#trkBody').innerHTML = html;
+}
+function addDeadline() {
+  const f = dlForm, what = (f.what || '').trim();
+  if (!what) return toast('Write what is due');
+  if (!f.due) return toast('Pick a due date');
+  const x = { id:uid(), what, subject:f.subject, teacher:(f.teacher||'').trim(), due:f.due, time:f.time || '', done:false, cal:'' };
+  // also add to Google Calendar (via the phone's calendar), so Nothing's clock can count down to it
+  if (A && A.calendarOk && A.calendarOk()) {
+    try {
+      const [y,m,d] = x.due.split('-').map(Number), [hh,mm] = (x.time || '09:00').split(':').map(Number);
+      const begin = new Date(y, m-1, d, hh, mm).getTime();
+      x.cal = A.addDeadlineEvent('Due · ' + what, (x.subject ? SUBJ[x.subject].name + '\n' : '') + (x.teacher ? 'Teacher: ' + x.teacher + '\n' : '') + '\n[GT:DUE]', begin, begin + 30*60000) || '';
+    } catch(e) {}
+  }
+  S.deadlines.push(x); dlForm = null;
+  save(true); A && A.rescheduleReminders && A.rescheduleReminders();
+  toast(x.cal ? 'Added, and saved to your calendar' : 'Added'); render();
+}
+function toggleDeadline(id) { const x = S.deadlines.find(d => d.id === id); if (!x) return; x.done = !x.done; save(); render(); }
+function deleteDeadline(id) {
+  const i = S.deadlines.findIndex(d => d.id === id); if (i < 0) return;
+  const x = S.deadlines[i];
+  if (x.cal && A && A.deleteEvent) { try { A.deleteEvent(x.cal); } catch(e) {} }
+  S.deadlines.splice(i, 1); save(); render();
+}
+
 
 /* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
 function openStudy(sect) { A && A.openUrl(set().studyUrl + '#' + sect); }
@@ -889,9 +962,10 @@ function renderPlan(target) {
 
   // phases
   html += `<div class="label">Phases</div><div class="group">
-    <div class="item"><div class="ic" style="color:${SUBJ.BEE.color}">1</div><div class="tx"><b>BEE backlog first</b><span>${esc(nice(st.startDate))} – ${esc(nice(st.beeExam))} · Udgam lecture after BEE. Last 3 days: BEE only.</span></div></div>
-    <div class="item"><div class="ic">2</div><div class="tx"><b>Head start</b><span>${esc(nice(addDays(st.beeExam,1)))} – ${esc(nice(addDays(st.semStart,-1)))} · Structures and Geotech, alternate days.</span></div></div>
-    <div class="item"><div class="ic">3</div><div class="tx"><b>Sem IV</b><span>From ${esc(nice(st.semStart))} · College, then GATE after college. ${st.timetable ? 'Using your timetable.' : 'Subject days are a placeholder until your timetable is in.'}</span></div></div>
+    <div class="item"><div class="ic" style="color:${SUBJ.BEE.color}">1</div><div class="tx"><b>College + BEE backlog</b><span>${esc(nice(st.semStart))} – ${esc(nice(st.beeExam))} · BEE is the evening main block. Last 3 days: BEE only.</span></div></div>
+    <div class="item"><div class="ic">2</div><div class="tx"><b>Sem IV + GATE</b><span>${esc(nice(addDays(st.beeExam,1)))} – ${esc(nice(addDays(st.prepStart,-1)))} · College till 5, then Udgam: Structures and Geotech most, maths on Saturdays.</span></div></div>
+    <div class="item"><div class="ic">3</div><div class="tx"><b>End-sem prep</b><span>${esc(nice(st.prepStart))} – ${esc(nice(addDays(st.examStart,-1)))} · College subjects only, all 5 units, past papers.</span></div></div>
+    <div class="item"><div class="ic">4</div><div class="tx"><b>End-sem exams</b><span>${esc(nice(st.examStart))} – ${esc(nice(st.examEnd))} · Then break until ${esc(nice(st.nextTerm))}: GATE catch-up.</span></div></div>
   </div>
   <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:4px 10px">Dots show the 4 daily targets: lecture, notes, revision, maths. A day turns green when all 4 are done. Claude's weekly plan (✦) comes from your Google Calendar.</div>`;
   $(target || '#trkBody').innerHTML = html;
@@ -1126,6 +1200,7 @@ function closeDrill() {
 $('#drillIn').addEventListener('keydown', e => { if (e.key === 'Enter') drillSubmit(); });
 
 /* ---------------- SETTINGS ---------------- */
+function setDay(d, k) { const st = set(); st.timetable = Object.assign({}, st.timetable || {}); st.timetable[d] = k; save(); }
 function renderSettings() {
   const st = set();
   const sw = (key, label, sub) => `<div class="item"><div class="tx"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div>
@@ -1148,7 +1223,15 @@ function renderSettings() {
   <div class="label">Dates</div><div class="group">
     ${date('beeExam','BEE backlog exam')}
     ${date('semStart','Sem IV starts')}
-    <div class="item"><div class="tx"><b>College timetable</b><span>${st.timetable ? 'Added' : 'Send it to Claude when college starts'}</span></div></div>
+    ${date('prepStart','End-sem prep starts')}
+    ${date('examStart','End-sem exams start')}
+    ${date('examEnd','End-sem exams end')}
+  </div>
+  <div class="label">Video subject per day</div><div class="group">
+    ${[1,2,3,4,5,6,0].map(d => { const cur = (st.timetable && st.timetable[d]) || ROTATION[d];
+      return `<div class="item"><div class="tx"><b>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d]}</b></div>
+        <select class="sm" onchange="setDay(${d}, this.value)">${['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV'].map(k => `<option value="${k}" ${k===cur?'selected':''}>${k==='REV'?'Review day':SUBJ[k].short}</option>`).join('')}</select></div>`; }).join('')}
+    <div class="item"><div class="tx"><span>Claude's weekly plan in your calendar overrides these on the days it covers.</span></div></div>
   </div>
   <div class="label">Reminders</div><div class="group">
     ${sw('remindersOn','Daily reminders','')}

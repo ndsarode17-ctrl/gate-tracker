@@ -198,7 +198,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun calendarOk(): Boolean =
             checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
         @JavascriptInterface fun askCalendar() {
-            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 2) }
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 2) }
         }
         @JavascriptInterface fun calendarEvents(daysBack: Int, daysAhead: Int): String {
             val out = JSONArray()
@@ -230,6 +230,51 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {}
             return out.toString()
+        }
+
+        /** Adds a deadline to the phone's main Google calendar (it syncs to Google Calendar). Returns the event id or "". */
+        @JavascriptInterface fun addDeadlineEvent(title: String, desc: String, begin: Long, end: Long): String {
+            if (checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 2) }
+                return ""
+            }
+            return try {
+                val cal = android.provider.CalendarContract.Calendars.CONTENT_URI
+                var calId = -1L
+                val cols = arrayOf(android.provider.CalendarContract.Calendars._ID)
+                for (sel in listOf(
+                    "${android.provider.CalendarContract.Calendars.ACCOUNT_TYPE}='com.google' AND ${android.provider.CalendarContract.Calendars.IS_PRIMARY}=1",
+                    "${android.provider.CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL}>=500 AND ${android.provider.CalendarContract.Calendars.VISIBLE}=1")) {
+                    contentResolver.query(cal, cols, sel, null, null)?.use { if (it.moveToFirst()) calId = it.getLong(0) }
+                    if (calId >= 0) break
+                }
+                if (calId < 0) return ""
+                val v = android.content.ContentValues().apply {
+                    put(android.provider.CalendarContract.Events.CALENDAR_ID, calId)
+                    put(android.provider.CalendarContract.Events.TITLE, title)
+                    put(android.provider.CalendarContract.Events.DESCRIPTION, desc)
+                    put(android.provider.CalendarContract.Events.DTSTART, begin)
+                    put(android.provider.CalendarContract.Events.DTEND, end)
+                    put(android.provider.CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
+                    put(android.provider.CalendarContract.Events.HAS_ALARM, 1)
+                }
+                val uri = contentResolver.insert(android.provider.CalendarContract.Events.CONTENT_URI, v) ?: return ""
+                val id = android.content.ContentUris.parseId(uri)
+                for (m in listOf(2 * 24 * 60, 60)) {   // 2 days before, and 1 hour before
+                    contentResolver.insert(android.provider.CalendarContract.Reminders.CONTENT_URI, android.content.ContentValues().apply {
+                        put(android.provider.CalendarContract.Reminders.EVENT_ID, id)
+                        put(android.provider.CalendarContract.Reminders.MINUTES, m)
+                        put(android.provider.CalendarContract.Reminders.METHOD, android.provider.CalendarContract.Reminders.METHOD_ALERT)
+                    })
+                }
+                id.toString()
+            } catch (e: Exception) { "" }
+        }
+        @JavascriptInterface fun deleteEvent(id: String) {
+            try {
+                contentResolver.delete(android.content.ContentUris.withAppendedId(
+                    android.provider.CalendarContract.Events.CONTENT_URI, id.toLong()), null, null)
+            } catch (e: Exception) {}
         }
 
         @JavascriptInterface fun rescheduleReminders() = Reminders.schedule(c)

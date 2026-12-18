@@ -101,6 +101,23 @@ object Store {
         return n
     }
 
+    /** Deadlines due today or in the next 2 days, as one line each. */
+    fun deadlinesSoon(c: Context): String {
+        val a = read(c).optJSONArray("deadlines") ?: return ""
+        val t = today()
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val lines = mutableListOf<String>()
+        for (i in 0 until a.length()) {
+            val d = a.optJSONObject(i) ?: continue
+            if (d.optBoolean("done")) continue
+            val due = d.optString("due")
+            val days = try { ((fmt.parse(due)!!.time - fmt.parse(t)!!.time) / 86_400_000L).toInt() } catch (e: Exception) { continue }
+            val whenTxt = when { days < 0 -> "overdue"; days == 0 -> "today"; days == 1 -> "tomorrow"; days == 2 -> "in 2 days"; else -> continue }
+            lines.add(d.optString("what") + " · " + whenTxt)
+        }
+        return lines.joinToString("\n")
+    }
+
     fun planText(c: Context, date: String): String =
         read(c).optJSONObject("planCache")?.optString(date, "") ?: ""
 

@@ -43,6 +43,9 @@ class ReminderReceiver : BroadcastReceiver() {
         val checkedIn = Store.day(c, today).optString("unlocked", "").isNotEmpty()
         when (i.getStringExtra("kind")) {
             "morning" -> {
+                Store.deadlinesSoon(c).takeIf { it.isNotEmpty() }?.let {
+                    Notif.remind(c, 3, "Deadlines coming up", it, "deadlines")
+                }
                 val plan = Store.planText(c, today).ifEmpty { "Open the app to see today's plan." }
                 val extra = if (due > 0) " · $due revision${if (due == 1) "" else "s"} due" else ""
                 Notif.remind(c, 0, "Today: $plan", "Lecture, notes, maths practice$extra.", "today")

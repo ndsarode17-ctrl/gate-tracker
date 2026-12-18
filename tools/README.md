@@ -8,3 +8,5 @@
 - versionCode = build run number (+100 for Laptop Guard).
 - Claude study page (AI notes, quizzes, weekly plan, Google Calendar): https://claude.ai/artifact/B82ZVHQwFbLLTdini1SAwY
   It writes study blocks to Google Calendar tagged `[GT:KEY]`; the app reads them from the phone calendar.
+- Term II 2026-27 (college schedule 15 Dec 2026): term 21 Dec 2026 – 30 Mar 2027, Sundays working, end-sem 1–13 Apr 2027, next term 1 Jun 2027. BEE backlog exam 7 Jan 2027. College 10:00–17:00.
+- Dates and weekday subjects are editable in the app (Settings), so date changes need no new build.
