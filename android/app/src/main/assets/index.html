@@ -653,7 +653,12 @@ function suggestions() {
     add('exam', toEnd <= 7 ? 93 : 80, `End-sem in ${toEnd} days`, toEnd <= 7 ? 'Past papers every day. Revise formulas before sleep.' : 'College subjects only now. Cover all 5 units of each paper.', 'today');
 
   // 2c. deadlines (assignments, submissions)
-  for (const dl of (S.deadlines || []).filter(x => !x.done)) {
+  for (const dl of (S.deadlines || []).filter(x => !x.done && x.type === 'test')) {
+    const dd = diffDays(t, dl.due);
+    if (dd >= 0 && dd <= 5) add('test', dd <= 1 ? 94 : 85, dd === 0 ? `Test today: ${dl.what}` : `${dl.what} in ${dd} day${dd > 1 ? 's' : ''}`,
+      dd <= 1 ? 'Quiz yourself on the weak parts, then sleep well.' : 'Check your readiness and re-plan on the study page (Plan → Tests).', dd <= 1 ? 'notes' : 'learn');
+  }
+  for (const dl of (S.deadlines || []).filter(x => !x.done && x.type !== 'test')) {
     const dd = diffDays(t, dl.due), nm = `${dl.what}${dl.subject ? ' (' + (SUBJ[dl.subject]||{short:dl.subject}).short + ')' : ''}`;
     if (dd < 0) add('due', 91, `Overdue: ${nm}`, `Was due ${nice(dl.due)}. Finish it today and submit.`, 'deadlines');
     else if (dd === 0) add('due', 92, `Due today: ${nm}`, dl.time ? `By ${dl.time}. Do it first.` : 'Do it first, before anything new.', 'deadlines');
@@ -744,25 +749,28 @@ function suggestionsCard() {
 let dlForm = null;
 function renderDeadlines() {
   const t = todayStr(), list = (S.deadlines || []).slice().sort((a,b) => (a.done - b.done) || (a.due < b.due ? -1 : 1));
-  if (!dlForm) dlForm = { subject:'SA', what:'', teacher:'', due:addDays(t, 3), time:'' };
+  if (!dlForm) dlForm = { type:'due', kind:'CCE', subject:'SA', what:'', topics:'', teacher:'', due:addDays(t, 3), time:'' };
   const f = dlForm;
   const when = d => { const n = diffDays(t, d); return n < 0 ? `overdue by ${-n} day${n < -1 ? 's' : ''}` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
-  let html = `<div class="label">Add a deadline</div><div class="group">
-    <div class="item"><input id="dlWhat" placeholder="What is due? e.g. Geotech assignment 2" value="${esc(f.what)}" oninput="dlForm.what=this.value"></div>
+  let html = `<div class="label">Add a deadline or test</div><div class="seg"><button class="${f.type!=='test'?'on':''}" onclick="dlForm.type='due'; render()">Deadline</button><button class="${f.type==='test'?'on':''}" onclick="dlForm.type='test'; render()">Test</button></div><div class="group">
+    ${f.type === 'test'
+      ? `<div class="item"><div class="tx"><b>Type</b></div><select class="sm" onchange="dlForm.kind=this.value">${['CCE','Unit test','Internal','Oral','Practical','Viva'].map(k => `<option ${k===f.kind?'selected':''}>${k}</option>`).join('')}</select></div>
+         <div class="item"><input placeholder="Topics or units, e.g. Unit 4 shear strength" value="${esc(f.topics)}" oninput="dlForm.topics=this.value"></div>`
+      : `<div class="item"><input id="dlWhat" placeholder="What is due? e.g. Geotech assignment 2" value="${esc(f.what)}" oninput="dlForm.what=this.value"></div>`}
     <div class="item"><div class="tx"><b>Subject</b></div>
       <select class="sm" onchange="dlForm.subject=this.value">${['SA','GEO','SUR','AI','CYB','BEE','MATH','GATE'].map(k => `<option value="${k}" ${k===f.subject?'selected':''}>${SUBJ[k].short}</option>`).join('')}<option value="" ${f.subject===''?'selected':''}>Other</option></select></div>
     <div class="item"><div class="tx"><b>Due date</b></div><input type="date" value="${esc(f.due)}" onchange="dlForm.due=this.value"></div>
     <div class="item"><div class="tx"><b>Time</b><span>Optional</span></div><input type="time" value="${esc(f.time)}" onchange="dlForm.time=this.value"></div>
     <div class="item"><input placeholder="Teacher (optional)" value="${esc(f.teacher)}" oninput="dlForm.teacher=this.value"></div>
   </div>
-  <button class="pill white" onclick="addDeadline()">Add deadline</button>
-  <div class="w" style="color:var(--dim);font-size:12.5px;text-align:center">Reminders 2 days before and on the day. Also saved to your Google Calendar.</div>`;
+  <button class="pill white" onclick="addDeadline()">${f.type === 'test' ? 'Add test' : 'Add deadline'}</button>
+  <div class="w" style="color:var(--dim);font-size:12.5px;text-align:center">${f.type === 'test' ? 'Saved to your calendar. Then open the study page → Plan → Tests to check readiness and re-plan the week.' : 'Reminders 2 days before and on the day. Also saved to your Google Calendar.'}</div>`;
   if (list.length) {
     html += `<div class="label">Deadlines</div><div class="group">` + list.map(x => {
       const n = diffDays(t, x.due), late = !x.done && n < 0, soon = !x.done && n >= 0 && n <= 1;
       return `<div class="item" style="${x.done ? 'opacity:.45' : ''}">
         <button class="ic ${x.done ? 'done' : late ? 'red' : ''}" style="border:0" onclick="toggleDeadline('${x.id}')">${x.done ? IC.check : ''}</button>
-        <div class="tx"><b>${esc(x.what)}</b><span style="${late ? 'color:var(--red)' : soon ? 'color:#fff' : ''}">${x.subject ? esc((SUBJ[x.subject]||{short:x.subject}).short) + ' · ' : ''}${esc(nice(x.due))}${x.time ? ' ' + esc(x.time) : ''} · ${x.done ? 'done' : when(x.due)}${x.teacher ? ' · ' + esc(x.teacher) : ''}</span></div>
+        <div class="tx"><b>${x.type === 'test' ? '<span style="color:var(--red)">TEST</span> ' : ''}${esc(x.what)}</b><span style="${late ? 'color:var(--red)' : soon ? 'color:#fff' : ''}">${x.subject ? esc((SUBJ[x.subject]||{short:x.subject}).short) + ' · ' : ''}${esc(nice(x.due))}${x.time ? ' ' + esc(x.time) : ''} · ${x.done ? 'done' : when(x.due)}${x.teacher ? ' · ' + esc(x.teacher) : ''}</span></div>
         <button class="pill ghost sm" onclick="deleteDeadline('${x.id}')">Delete</button></div>`; }).join('') + `</div>`;
   } else html += `<div class="empty">No deadlines yet. Add assignments, journals, submissions and orals here.</div>`;
   const rem = (S.reminders || []).filter(r => r.repeat !== 'once' || r.date >= t);
@@ -772,16 +780,21 @@ function renderDeadlines() {
   $('#trkBody').innerHTML = html;
 }
 function addDeadline(silent) {
-  const f = dlForm, what = (f.what || '').trim();
+  const f = dlForm, isTest = f.type === 'test';
+  const what = isTest ? `${(f.kind || 'Test').trim()} · ${SUBJ[f.subject] ? SUBJ[f.subject].short : 'Test'}${(f.topics||'').trim() ? ': ' + f.topics.trim() : ''}` : (f.what || '').trim();
+  if (isTest && !SUBJ[f.subject]) return toast('Pick the subject');
+  if (isTest && !(f.topics || '').trim()) return toast('Write the topics or units');
   if (!what) return toast('Write what is due');
   if (!f.due) return toast('Pick a due date');
-  const x = { id:uid(), what, subject:f.subject, teacher:(f.teacher||'').trim(), due:f.due, time:f.time || '', done:false, cal:'' };
+  const x = { id:uid(), what, subject:f.subject, teacher:(f.teacher||'').trim(), due:f.due, time:f.time || '', done:false, cal:'',
+    type: isTest ? 'test' : 'due', topics: isTest ? f.topics.trim() : '' };
   // also add to Google Calendar (via the phone's calendar), so Nothing's clock can count down to it
   if (A && A.calendarOk && A.calendarOk()) {
     try {
       const [y,m,d] = x.due.split('-').map(Number), [hh,mm] = (x.time || '09:00').split(':').map(Number);
       const begin = new Date(y, m-1, d, hh, mm).getTime();
-      x.cal = A.addDeadlineEvent('Due · ' + what, (x.subject ? SUBJ[x.subject].name + '\n' : '') + (x.teacher ? 'Teacher: ' + x.teacher + '\n' : '') + '\n[GT:DUE]', begin, begin + 30*60000) || '';
+      const testLine = isTest ? `Test: ${x.subject}|${x.due}|${x.topics.replace(/\n/g,' ')}\n` : '';
+      x.cal = A.addDeadlineEvent((isTest ? 'Test · ' : 'Due · ') + what, (x.subject ? SUBJ[x.subject].name + '\n' : '') + (x.teacher ? 'Teacher: ' + x.teacher + '\n' : '') + testLine + '\n[GT:DUE]', begin, begin + (isTest ? 60 : 30)*60000) || '';
     } catch(e) {}
   }
   S.deadlines.push(x); dlForm = null;
@@ -825,6 +838,9 @@ const TOOLS = [{ functionDeclarations: [
   { name:'add_deadline', description:'Add an assignment, journal, submission or other deadline.',
     parameters:{ type:'OBJECT', properties:{ what:{ type:'STRING' }, due:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' },
       subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE',''] }, teacher:{ type:'STRING' } }, required:['what','due'] } },
+  { name:'add_test', description:'Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.',
+    parameters:{ type:'OBJECT', properties:{ kind:{ type:'STRING', description:'e.g. CCE, Unit test, Oral, Practical' }, subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE'] },
+      date:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' }, topics:{ type:'STRING', description:'topics or units the test covers' } }, required:['kind','subject','date','topics'] } },
   { name:'update_deadline', description:'Mark a deadline done, move its date, or delete it. Find it by words from its name.',
     parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' }, action:{ type:'STRING', enum:['done','undone','move','delete'] }, due:{ type:'STRING', description:'new YYYY-MM-DD for move' } }, required:['match','action'] } },
   { name:'add_reminder', description:'Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).',
@@ -884,6 +900,10 @@ function runTool(name, a) {
       if (!a.what || !okDate(a.due)) return 'Need what and a date';
       dlForm = { subject: a.subject || '', what: a.what, teacher: a.teacher || '', due: a.due, time: okTime(a.time) ? a.time : '' };
       addDeadline(true); return `Deadline: ${a.what}, ${nice(a.due)}`; }
+    case 'add_test': {
+      if (!okDate(a.date) || !SUBJ[a.subject]) return 'Need a subject and a date';
+      dlForm = { type:'test', kind:a.kind || 'Test', subject:a.subject, what:'', topics:a.topics || '', teacher:'', due:a.date, time:okTime(a.time) ? a.time : '' };
+      addDeadline(true); return `Test: ${a.kind || 'Test'} ${SUBJ[a.subject].short} on ${nice(a.date)} (${a.topics})`; }
     case 'update_deadline': {
       const m = (a.match || '').toLowerCase().split(/\s+/).filter(Boolean);
       const x = (S.deadlines || []).find(d => m.every(w => d.what.toLowerCase().includes(w))) || (S.deadlines || []).find(d => m.some(w => d.what.toLowerCase().includes(w)));
@@ -1146,7 +1166,7 @@ function renderPlan(target) {
     const tag = p.type === 'exam' ? 'EX' : '';
     const green = sc && Object.values(sc).every(Boolean);
     html += `<button class="cell ${d===t?'today':''} ${d<t?'past':''} ${x.unlocked==='skip'?'skip':''} ${green?'green':(p.type==='rev'?'rev':'')}" onclick="daySheet('${d}')">
-      ${tag ? `<span class="tag">${tag}</span>` : ''}${p.ai ? '<span class="ai">✦</span>' : ''}<span class="num">${dd}</span>
+      ${(S.deadlines||[]).some(x => x.type === 'test' && x.due === d && !x.done) ? '<span class="tag" style="color:var(--red)">T</span>' : tag ? `<span class="tag">${tag}</span>` : ''}${p.ai ? '<span class="ai">✦</span>' : ''}<span class="num">${dd}</span>
       <span class="sb" style="background:${p.key ? SUBJ[p.key].color : 'transparent'}"></span>
       <span class="dots">${sc ? Object.values(sc).map(v => `<i class="${v?'on':''}"></i>`).join('') : '<i></i><i></i><i></i>'}</span></button>`;
   }
