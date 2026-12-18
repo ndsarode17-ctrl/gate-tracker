@@ -10,3 +10,4 @@
   It writes study blocks to Google Calendar tagged `[GT:KEY]`; the app reads them from the phone calendar.
 - Term II 2026-27 (college schedule 15 Dec 2026): term 21 Dec 2026 – 30 Mar 2027, Sundays working, end-sem 1–13 Apr 2027, next term 1 Jun 2027. BEE backlog exam 7 Jan 2027. College 10:00–17:00.
 - Dates and weekday subjects are editable in the app (Settings), so date changes need no new build.
+- In-app assistant: Gemini (user's own free key in Settings, stored in state.json on the phone), tool calling via TOOLS/runTool in index.html; add a tool there to let the assistant control a new setting. One-day plan overrides live in S.overrides.
