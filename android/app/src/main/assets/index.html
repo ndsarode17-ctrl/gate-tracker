@@ -970,6 +970,36 @@ const pendingAI = {};
 window.onGemini = (id, code, body) => { const f = pendingAI[id]; delete pendingAI[id]; f && f(code, body); };
 /* Model choice. Auto: app questions go to the fast Lite model; study doubts and calculations go to Flash,
    with a little thinking and Gemini's code runner so the arithmetic is exact. */
+/* The user's syllabus (KBTCOE Nashik, B.Tech Civil, 2024 pattern) + GATE CE. Sent only with study doubts. */
+const SYLLABUS = `SEM IV (current term, Dec 2026 – Apr 2027):
+GEO Geotechnical Engg (105401)
+ U1 Intro & index properties: soil structure, Indian soil deposits, subsurface investigation, disturbed/undisturbed samples, field identification, soil exploration, three-phase system & weight–volume relations, index properties (tests & significance), IS & Unified classification.
+ U2 Permeability & seepage: Darcy's law, factors, constant & falling head tests (IS 2720), pumping-in/out tests (IS 5529-I), stratified deposits; seepage pressure, quick sand, critical hydraulic gradient, Laplace equation (2-D), flow nets (properties, uses, sheet pile & earth dam).
+ U3 Compaction & stress distribution: compaction vs consolidation (comparison only), Standard & Modified Proctor, zero air voids line, factors, effects, field methods & equipment, placement water content, field control, Proctor needle; geostatic stress, Boussinesq (point & circular load, numericals), pressure distribution diagrams, pressure bulb, Westergaard, equivalent point load, approximate (2:1) method.
+ U4 Shear strength & earth pressure: Mohr circle, Mohr–Coulomb, effective stress principle, pore pressure, peak/residual strength, factors, stress–strain of sands & clays; direct shear, triaxial, UCS, vane shear, drainage conditions, sensitivity & thixotropy; Rankine active/passive/at rest, submerged, surcharge, sloping & layered backfill; Coulomb wedge; Rebhann & Culmann graphical.
+ U5 Foundations: boreholes, sampling, plate load, SPT, CPT; finite & infinite slopes, Bishop's method; Terzaghi & Meyerhof bearing capacity, water table effect; combined & raft footing; contact pressure; settlement in sands & clays; pile formulae (dynamic & static), pile capacity in sand & clay, pile load test, lateral load, group efficiency, negative skin friction.
+ NOT in this syllabus: Terzaghi 1-D consolidation theory, time factor, Cv, coefficient of consolidation tests, secondary compression (these are GATE topics).
+SUR Surveying & Geomatics (105402)
+ U1 Principles, plane vs geodetic, scale, ranging, chaining, offsets, traversing; prismatic & surveyor's compass, bearings, meridians, local attraction, dip, declination, compass traverse numericals; plane table (equipment, methods, errors); levelling types, benchmarks, auto/digital/laser level, tests & adjustments, curvature & refraction, distance to visible horizon, numericals.
+ U2 Theodolite: types, horizontal angles (repetition, reiteration), vertical & deflection angles, prolonging a line, fundamental axes, adjustments; traversing: consecutive & independent coordinates, Bowditch & transit rules, Gale's table, omitted measurements, area by coordinates.
+ U3 Tacheometry (stadia, fixed hair, numericals, tacheometric contouring); contours: characteristics, direct & indirect methods, contour maps, toposheets, profile levelling, cross-sections.
+ U4 Construction survey: horizontal & vertical control, tall buildings verticality, open traverse (roads, rail, canals, pipes), bridge centre line & piers, tunnel setting out; curves: elements, linear methods (radial & perpendicular offsets, long chord, successive bisection, chords produced), Rankine's deflection angles, transition curves, numericals.
+ U5 Geodetic: triangulation, trilateration, strength of figure; hydrographic: soundings, shoreline, stream gauging, three-point problem; aerial photogrammetry: map vs photo, flight planning, number of photos; EDM, total station, GNSS (SBPS), DGPS.
+SA Structural Analysis (105403)
+ U1 Structure types, static & kinematic indeterminacy; propped cantilever, fixed & continuous beams (≤2 degree) by strain energy; redundant trusses by unit load (loads, lack of fit, sinking support, temperature).
+ U2 Slope-deflection: equations, beams with/without sway, sinking support, non-sway frames, SFD/BMD; sway of single-bay single-storey frames (≤3 unknowns).
+ U3 Moment distribution: stiffness, carry-over & distribution factors, beams, sinking support, non-sway & sway portal frames (≤3 unknowns), SFD/BMD.
+ U4 Flexibility vs stiffness; stiffness method (structure approach only) for beams & portal frames (≤3 unknowns).
+ U5 Plastic analysis: stress–strain of mild steel, elastic/elastoplastic/plastic stages, plastic hinge, mechanisms, static & kinematic methods, upper/lower bound & uniqueness theorems, plastic modulus, plastic moment, shape factor, beams & single-bay portal frames.
+AI Artificial Intelligence (170404A)
+ U1 Definition, history, AI in daily life & engineering, intelligent agents & environments. U2 Problem formulation, state space, BFS, DFS, greedy, A*; uses (robot paths, construction resources, circuit faults). U3 Supervised/unsupervised/reinforcement, train/test/validation, regression, k-NN, k-means, intro neural networks, tools (Python, scikit-learn, TensorFlow, Excel, Colab). U4 AI in design/optimisation, predictive maintenance, smart manufacturing, building management & IoT, traffic, construction safety, healthcare devices. U5 Bias, fairness, transparency, privacy, job loss, accountability, responsible AI, regulation in India & world.
+CYB Cyber Security & Laws (171405A)
+ U1 Security concepts, threats, goals, attack types, network security, malicious code, IDS, password cracking, firewalls (case: WannaCry). U2 Hackers (black/white/grey hat), ethical hacking, legal & ethical issues, phases: reconnaissance, scanning, gaining access, maintaining access, covering tracks (case: Anonymous & Sony). U3 Cyber crime types, IT Act 2000, Indian & global view, reasonable security practices (case: Aarushi Talwar / Infosys whistleblower). U4 Computer forensics: uses, services, methodology, types of forensic technology, evidence capture, data recovery & backup (case: Capital One). U5 AI in cyber security, financial fraud, digital signature crimes, forensics illustrations, online scams (case: Darktrace).
+BACKLOG / SEM III (needed if rechecking fails — April 2027 exam):
+M3 Engineering Maths III (170304A): U1 LDE with constant coefficients (CF, PI shortcut methods). U2 Laplace & inverse Laplace with theorems, solving LDEs; Z-transform, ROC, properties, inverse, difference equations. U3 gradient, divergence, curl, solenoidal, irrotational, scalar potential; line & surface integrals, Gauss & Stokes (no proof); Newton forward/backward & Lagrange interpolation; determinant, matrix inverse, Gauss elimination, Gauss–Jordan, Gauss–Jacobi, Gauss–Seidel. U4 Probability, random variables, binomial, Poisson, normal. U5 Hypothesis testing, errors, level of significance, chi-square goodness of fit, t-test for single mean.
+MoS Mechanics of Structures (105302): U1 Hooke's law, stress–strain diagrams, axial stress, linear/lateral/shear/volumetric strain, elastic constants, temperature stresses, composite bars. U2 SFD & BMD for determinate beams (point, UDL, UVL, couples), relations between load, SF & BM, BM & load from SFD. U3 Shear stress formula & distribution, max/avg for rectangle & circle; pure bending, flexure formula, moment of resistance; principal stresses & planes, oblique plane, max shear. U4 Euler buckling, effective length, Rankine formula, limits of Euler; eccentric loading, uni/bi-axial bending, core (kern) of rectangle & circle. U5 Slope & deflection by Macaulay & strain energy, Castigliano's first theorem, truss joint displacement by unit load; torsion formula for solid shafts.
+BEE Basic Electrical Engg (1st year backlog, exam 7 Jan 2027): exact syllabus not given to the app yet — keep to standard first-year BEE (DC circuits, Kirchhoff, network theorems, AC fundamentals, single-phase & three-phase circuits, transformers, machines basics) at first-year depth.
+GATE CE (when the user says GATE or asks about MATH/GATE subjects): official GATE Civil syllabus — engineering maths; structural engg (mechanics, structural analysis, concrete, steel); geotechnical (soil mechanics incl. consolidation, foundations); water resources (fluid mechanics, hydraulics, hydrology, irrigation); environmental; transportation; geomatics.`;
 const MODELS = { fast:['gemini-flash-lite-latest','gemini-2.5-flash-lite'], smart:['gemini-flash-latest','gemini-2.5-flash'] };
 const DOUBT_STRONG = /\b(explain|derive|derivation|prove|solve|calculate|compute|formula|doubt|numerical|integrate|integral|differentiate|derivative|matrix|eigen\w*|probability|moment of|bending|stress|strain|shear|deflection|beam|truss|column|soil|permeability|consolidation|bearing capacity|traverse|levelling|ohm'?s?|kirchhoff|thevenin|norton|voltage|resistance|theorem)\b|\d\s*[-+*\/x×^=÷]\s*\d|\d\s*(kn|mm|cm|km|kg|kpa|mpa|gpa|ohm|°)\b|√|∫/i;
 const DOUBT_WEAK = /\b(why|how does|how do|what is|what are|difference between|meaning of|define)\b/i;
@@ -990,7 +1020,15 @@ function callGemini(contents, route, onChunk) {
     const tools = route.doubt && !noCode ? [{ codeExecution: {} }] : TOOLS;   // doubts: calculator instead of app tools
     const gen = { temperature: route.doubt ? 0.3 : 0.2, maxOutputTokens: route.doubt ? 3000 : 800 };
     if (!noThink) gen.thinkingConfig = { thinkingLevel: route.doubt ? 'low' : 'minimal' };
-    const req = JSON.stringify({ systemInstruction: { parts:[{ text: assistContext() }] }, contents, tools, generationConfig: gen });
+    const sys = assistContext() + (route.doubt ? `
+
+SYLLABUS RULES (follow strictly for study doubts):
+1. First decide which subject and unit the doubt belongs to, and start the answer with a short tag like "GEO · Unit 3".
+2. Answer at the depth and scope of that unit as written below. Use the methods it names (e.g. only the stiffness structure approach, only Macaulay/strain energy for deflection). Do not add extra theory the unit doesn't cover.
+3. If the topic is not in the user's college syllabus, say that clearly in one line first (and say if it is a GATE topic), then give only a short answer, unless the user asked for it anyway ("beyond syllabus", "for GATE", "in detail").
+4. If the user says GATE, use the GATE CE syllabus and GATE-level depth.
+${SYLLABUS}` : '');
+    const req = JSON.stringify({ systemInstruction: { parts:[{ text: sys }] }, contents, tools, generationConfig: gen });
     if (A.geminiStream) A.geminiStream(id, st.geminiKey, route.model, req); else A.gemini(id, st.geminiKey, route.model, req);
   });
 }
@@ -1069,6 +1107,7 @@ function md(t) {
     let h = esc(line).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code style="background:#222;padding:1px 5px;border-radius:6px">$1</code>');
     const li = h.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/);
     if (li) return `<div style="display:flex;gap:8px;margin:2px 0"><span style="color:var(--muted);min-width:14px">${li[1] ? li[1] + '.' : '•'}</span><span>${li[2]}</span></div>`;
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return '<div style="border-top:1px solid #333;margin:8px 0"></div>';
     if (/^#{1,4}\s/.test(line)) return `<div style="font-weight:600;margin-top:6px">${h.replace(/^#{1,4}\s/, '')}</div>`;
     return h ? `<div>${h}</div>` : '<div style="height:6px"></div>';
   }).join('');
