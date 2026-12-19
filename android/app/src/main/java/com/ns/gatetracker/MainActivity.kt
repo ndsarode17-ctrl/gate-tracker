@@ -280,6 +280,58 @@ class MainActivity : Activity() {
             } catch (e: Exception) {}
         }
 
+        /** Streams Gemini's answer: text so far goes to window.onGeminiChunk(id, text) as it arrives,
+         *  and the end goes to window.onGemini(id, status, body) with all parts joined. */
+        @JavascriptInterface fun geminiStream(id: String, key: String, model: String, body: String) {
+            Thread {
+                var code = -1
+                var out: String
+                fun js(s: String) = runOnUiThread { web.evaluateJavascript(s, null) }
+                try {
+                    val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" +
+                        java.net.URLEncoder.encode(model, "UTF-8") + ":streamGenerateContent?alt=sse")
+                    val con = url.openConnection() as java.net.HttpURLConnection
+                    con.requestMethod = "POST"
+                    con.connectTimeout = 15000; con.readTimeout = 90000
+                    con.doOutput = true
+                    con.setRequestProperty("Content-Type", "application/json")
+                    con.setRequestProperty("x-goog-api-key", key)
+                    con.outputStream.use { it.write(body.toByteArray()) }
+                    code = con.responseCode
+                    if (code !in 200..299) {
+                        out = con.errorStream?.bufferedReader()?.readText() ?: ""
+                    } else {
+                        val text = StringBuilder()
+                        val extra = org.json.JSONArray()
+                        var last = 0L
+                        con.inputStream.bufferedReader().useLines { lines ->
+                            for (line in lines) {
+                                if (!line.startsWith("data:")) continue
+                                val j = try { JSONObject(line.substring(5).trim()) } catch (e: Exception) { continue }
+                                val parts = j.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: continue
+                                for (k in 0 until parts.length()) {
+                                    val pt = parts.getJSONObject(k)
+                                    if (pt.optBoolean("thought")) continue
+                                    if (pt.has("text")) text.append(pt.getString("text")) else extra.put(pt)
+                                }
+                                val now = System.currentTimeMillis()
+                                if (text.isNotEmpty() && now - last > 120) {
+                                    last = now
+                                    js("window.onGeminiChunk && onGeminiChunk(" + JSONObject.quote(id) + "," + JSONObject.quote(text.toString()) + ")")
+                                }
+                            }
+                        }
+                        val all = org.json.JSONArray()
+                        if (text.isNotEmpty()) all.put(JSONObject().put("text", text.toString()))
+                        for (k in 0 until extra.length()) all.put(extra.get(k))
+                        out = JSONObject().put("candidates", org.json.JSONArray().put(
+                            JSONObject().put("content", JSONObject().put("parts", all)))).toString()
+                    }
+                } catch (e: Exception) { out = e.javaClass.simpleName + ": " + (e.message ?: "network error") }
+                js("window.onGemini && onGemini(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(out) + ")")
+            }.start()
+        }
+
         /** Calls Gemini on a background thread; the answer comes back through window.onGemini(id, status, body). */
         @JavascriptInterface fun gemini(id: String, key: String, model: String, body: String) {
             Thread {
