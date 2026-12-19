@@ -857,7 +857,7 @@ const TOOLS = [{ functionDeclarations: [
       value:{ type:'STRING' } }, required:['name','value'] } },
   { name:'add_deadline', description:'Add an assignment, journal, submission or other deadline.',
     parameters:{ type:'OBJECT', properties:{ what:{ type:'STRING' }, due:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' },
-      subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE',''] }, teacher:{ type:'STRING' } }, required:['what','due'] } },
+      subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE'], description:'optional; leave out if not about one subject' }, teacher:{ type:'STRING' } }, required:['what','due'] } },
   { name:'add_test', description:'Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.',
     parameters:{ type:'OBJECT', properties:{ kind:{ type:'STRING', description:'e.g. CCE, Unit test, Oral, Practical' }, subject:{ type:'STRING', enum:['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE'] },
       date:{ type:'STRING', description:'YYYY-MM-DD' }, time:{ type:'STRING', description:'HH:MM, optional' }, topics:{ type:'STRING', description:'topics or units the test covers' } }, required:['kind','subject','date','topics'] } },
@@ -984,7 +984,12 @@ async function askAssistant(text) {
   if (code === 404 && !set().geminiModel) { set().geminiModel = 'gemini-2.5-flash'; ({ code, body } = await callGemini(contents)); }
   chatBusy = false;
   if (code !== 200) {
-    chat.push({ role:'note', text: code === 429 ? 'Gemini is busy or the daily limit is reached. Try again in a bit.' : code === 400 || code === 403 ? 'Gemini refused the request. Check your API key in Settings.' : 'Could not reach Gemini. Check your internet.' });
+    let why = ''; try { why = (JSON.parse(body).error || {}).message || ''; } catch (e) {}
+    const keyBad = /API key|API_KEY|permission|PERMISSION_DENIED/i.test(why);
+    chat.push({ role:'note', text: code === 429 ? 'Gemini is busy or the daily limit is reached. Try again in a bit.'
+      : keyBad ? 'Gemini says the API key is not valid. Paste a new key in Settings.' + (why ? ' (' + why.slice(0, 120) + ')' : '')
+      : code === 400 || code === 403 ? 'Gemini refused the request: ' + (why ? why.slice(0, 160) : 'error ' + code) + '. Send me a screenshot of this.'
+      : code < 0 ? 'Could not reach Gemini. Check your internet.' : 'Gemini error ' + code + (why ? ': ' + why.slice(0, 120) : '') });
     return renderAssist();
   }
   let parts = [];
