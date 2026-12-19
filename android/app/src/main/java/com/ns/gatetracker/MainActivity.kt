@@ -290,14 +290,14 @@ class MainActivity : Activity() {
                         java.net.URLEncoder.encode(model, "UTF-8") + ":generateContent")
                     val con = url.openConnection() as java.net.HttpURLConnection
                     con.requestMethod = "POST"
-                    con.connectTimeout = 15000; con.readTimeout = 45000
+                    con.connectTimeout = 15000; con.readTimeout = 90000
                     con.doOutput = true
                     con.setRequestProperty("Content-Type", "application/json")
                     con.setRequestProperty("x-goog-api-key", key)
                     con.outputStream.use { it.write(body.toByteArray()) }
                     code = con.responseCode
                     text = (if (code in 200..299) con.inputStream else con.errorStream)?.bufferedReader()?.readText() ?: ""
-                } catch (e: Exception) { text = e.message ?: "network error" }
+                } catch (e: Exception) { text = e.javaClass.simpleName + ": " + (e.message ?: "network error") }
                 val js = "window.onGemini && onGemini(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(text) + ")"
                 runOnUiThread { web.evaluateJavascript(js, null) }
             }.start()

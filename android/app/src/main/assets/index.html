@@ -965,13 +965,14 @@ function runTool(name, a) {
 let chat = [], chatBusy = false, undoSnap = null;
 const pendingAI = {};
 window.onGemini = (id, code, body) => { const f = pendingAI[id]; delete pendingAI[id]; f && f(code, body); };
+let noThink = false;
 function callGemini(contents) {
   return new Promise((res) => {
     const st = set(), id = uid();
     pendingAI[id] = (code, body) => res({ code, body });
     A.gemini(id, st.geminiKey, st.geminiModel || 'gemini-flash-latest', JSON.stringify({
       systemInstruction: { parts:[{ text: assistContext() }] }, contents, tools: TOOLS,
-      generationConfig: { temperature: 0.2, maxOutputTokens: 400 } }));
+      generationConfig: Object.assign({ temperature: 0.2, maxOutputTokens: 2048 }, noThink ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) }));
   });
 }
 async function askAssistant(text) {
@@ -981,7 +982,9 @@ async function askAssistant(text) {
   chat.push({ role:'user', text }); chatBusy = true; renderAssist();
   const contents = chat.slice(-8).filter(m => m.role !== 'note').map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts:[{ text:m.text }] }));
   let { code, body } = await callGemini(contents);
-  if (code === 404 && !set().geminiModel) { set().geminiModel = 'gemini-2.5-flash'; ({ code, body } = await callGemini(contents)); }
+  // newer models think a lot by default (slow); ask for minimal thinking, and drop that setting if a model doesn't know it
+  if (code === 400 && !noThink && /thinking/i.test(body || '')) { noThink = true; ({ code, body } = await callGemini(contents)); }
+  if (code === 404 && !set().geminiModel) { set().geminiModel = 'gemini-2.5-flash'; noThink = true; ({ code, body } = await callGemini(contents)); }
   chatBusy = false;
   if (code !== 200) {
     let why = ''; try { why = (JSON.parse(body).error || {}).message || ''; } catch (e) {}
@@ -989,7 +992,7 @@ async function askAssistant(text) {
     chat.push({ role:'note', text: code === 429 ? 'Gemini is busy or the daily limit is reached. Try again in a bit.'
       : keyBad ? 'Gemini says the API key is not valid. Paste a new key in Settings.' + (why ? ' (' + why.slice(0, 120) + ')' : '')
       : code === 400 || code === 403 ? 'Gemini refused the request: ' + (why ? why.slice(0, 160) : 'error ' + code) + '. Send me a screenshot of this.'
-      : code < 0 ? 'Could not reach Gemini. Check your internet.' : 'Gemini error ' + code + (why ? ': ' + why.slice(0, 120) : '') });
+      : code < 0 ? (/timed? ?out/i.test(body || '') ? 'Gemini took too long to answer. Try again.' : 'Could not reach Gemini. Check your internet.') + (body ? ' (' + String(body).slice(0, 80) + ')' : '') : 'Gemini error ' + code + (why ? ': ' + why.slice(0, 120) : '') });
     return renderAssist();
   }
   let parts = [];

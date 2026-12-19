@@ -94,15 +94,16 @@ object AiLimits {
             "Return JSON only: {\"start\": minutes, \"goal\": minutes, \"why\": one short simple-English sentence for the notification}."
         val body = JSONObject().put("contents", org.json.JSONArray().put(JSONObject().put("parts",
             org.json.JSONArray().put(JSONObject().put("text", prompt)))))
-            .put("generationConfig", JSONObject().put("responseMimeType", "application/json")).toString()
+            .put("generationConfig", JSONObject().put("responseMimeType", "application/json")
+                .put("thinkingConfig", JSONObject().put("thinkingLevel", "minimal"))).toString()
         for (model in listOf(s.optString("geminiModel", "").ifEmpty { "gemini-flash-latest" }, "gemini-2.5-flash")) {
             try {
                 val con = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
                     .openConnection() as java.net.HttpURLConnection
-                con.requestMethod = "POST"; con.connectTimeout = 10000; con.readTimeout = 20000; con.doOutput = true
+                con.requestMethod = "POST"; con.connectTimeout = 10000; con.readTimeout = 60000; con.doOutput = true
                 con.setRequestProperty("Content-Type", "application/json"); con.setRequestProperty("x-goog-api-key", key)
                 con.outputStream.use { it.write(body.toByteArray()) }
-                if (con.responseCode == 404) continue
+                if (con.responseCode == 404 || con.responseCode == 400) continue
                 if (con.responseCode !in 200..299) break
                 val txt = JSONObject(con.inputStream.bufferedReader().readText()).getJSONArray("candidates")
                     .getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
