@@ -136,7 +136,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action == Intent.ACTION_BOOT_COMPLETED) Reminders.schedule(c)
+        if (i.action == Intent.ACTION_BOOT_COMPLETED) { Reminders.schedule(c); BlockService.start(c) }
     }
 }
 

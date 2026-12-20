@@ -561,7 +561,7 @@ function permIssues() {
   if (!A) return [];
   const out = [];
   if (!A.hasUsageAccess()) out.push(['usage','Allow usage access','So the app can see your Unacademy time.']);
-  if (!A.blockerOn()) out.push(['accessibility','Turn on app blocking','Settings → Accessibility → Installed apps → GATE Tracker.']);
+  if (!A.blockerOn()) out.push([A.hasUsageAccess() ? 'overlay' : 'usage','Turn on app blocking', A.hasUsageAccess() ? 'Allow "Display over other apps" for GATE Tracker.' : 'Allow Usage access, then "Display over other apps".']);
   if (!A.notifOn()) out.push(['notif','Allow notifications','For reminders and the focus timer.']);
   if (!A.calendarOk()) out.push(['calendar','Read your study plan','So Claude\'s plan from Google Calendar shows here.']);
   return out;
@@ -1714,7 +1714,7 @@ function renderSettings() {
       <button class="sw ${st.laptopBlock?'on':''}" onclick="set().laptopBlock=!set().laptopBlock; save(true); laptopSync(); render()"></button></div>
   </div>
   <div class="label">Phone permissions</div><div class="group">
-    ${A ? [['usage','Usage access',A.hasUsageAccess()],['accessibility','App blocking (Accessibility)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['dnd','Do Not Disturb access',A.dndOk()],['app','App info',null]]
+    ${A ? [['usage','Usage access',A.hasUsageAccess()],['overlay','App blocking (Display over other apps)',A.blockerOn()],['notif','Notifications',A.notifOn()],['calendar','Calendar (Claude\'s plan)',A.calendarOk()],['dnd','Do Not Disturb access',A.dndOk()],['app','App info',null]]
       .map(([k,l,ok]) => `<button class="item" onclick="${k==='calendar' ? (ok ? `Android.openSettings('app')` : 'Android.askCalendar()') : `Android.openSettings('${k}')`}"><div class="tx"><b>${l}</b>${ok===null?'<span>If the blocking switch is greyed out: ⋮ menu → Allow restricted settings. Also set Battery to Unrestricted</span>':''}</div><span class="end">${ok===null?'':ok?'On':'Off'}</span>${IC.chev}</button>`).join('') : ''}
   </div>
   <div class="label">More</div>

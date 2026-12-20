@@ -82,6 +82,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        BlockService.start(this)
         web.evaluateJavascript("window.onAppResume && onAppResume()", null)
     }
 
@@ -128,7 +129,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 val i = when (which) {
                     "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                    "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    "accessibility", "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
                     "dnd" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                     "notif" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
