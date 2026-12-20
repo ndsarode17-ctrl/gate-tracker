@@ -353,11 +353,14 @@ const set = () => S.settings;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 /* ---------------- the plan ---------------- */
-// Phase 1: 21 Dec - 7 Jan  BEE backlog first, Udgam lecture after
-// Phase 2: 8 - 20 Jan      Head start on Structures + Geotech
-// Phase 3: from 21 Jan     College, then GATE after college (placeholder rotation until timetable)
-// Sem IV video days (GATE value): Structures and Geotech most, maths steady, Surveying light. Sundays are working days.
-const ROTATION = { 1:'SA', 2:'GEO', 3:'SA', 4:'GEO', 5:'SUR', 6:'MATH', 0:'REV' };
+// Phases (dates in Settings): until beeExam  BEE backlog after college
+//   beeExam+1 .. prepStart-1  GATE video days after college (rotation below)
+//   prepStart .. examStart-1  end-sem prep (college subjects only)
+//   examStart .. examEnd      end-sem exams; then break till nextTerm: GATE catch-up
+// Sem IV video days (GATE value): Structures and Geotech ~40% each, maths steady, Surveying ~5%. Sundays are working days.
+// MIX (Friday): Surveying on the first Friday of the month, otherwise Structures and Geotech in alternate weeks.
+const ROTATION = { 1:'SA', 2:'GEO', 3:'SA', 4:'GEO', 5:'MIX', 6:'MATH', 0:'REV' };
+function mixKey(d) { if (parse(d).getDate() <= 7) return 'SUR'; return Math.floor(diffDays(set().startDate, d) / 7) % 2 ? 'GEO' : 'SA'; }
 // AI plan from Google Calendar (made on the Claude study page) wins over the fixed plan
 function planOf(d) {
   const ov = S.overrides && S.overrides[d];
@@ -390,14 +393,18 @@ function basePlan(d) {
     return { key:k, type:'prep', text:'End-sem prep: ' + SUBJ[k].short, note:diffDays(d, st.examStart) + ' days to end-sem. College subjects only: past papers and all 5 units.' };
   }
   if (lastOfMonth) return { key:'REV', type:'rev', text:'Monthly revision', note:'After college: revise every subject from this month.' };
-  const k = (st.timetable && st.timetable[dow]) || ROTATION[dow];
+  let k = (st.timetable && st.timetable[dow]) || ROTATION[dow];
+  if (k === 'MIX') k = mixKey(d);
   if (k === 'REV') return { key:'REV', type:'rev', text:'Review day after college', note:'Clear revisions and weak topics. Make next week\'s plan on the study page.' };
   return { key:k, type:'college', text:SUBJ[k].short+' after college', note:'College till 5, then the Udgam video for '+SUBJ[k].short+'.' };
 }
 
 /* ---------------- habits ---------------- */
 const lectureTotal = d => { const x = S.days[d] || {}; return (x.lectureMin||0) + (x.lectureLaptop||0); };
-function lectureDone(d) { const x = S.days[d] || {}; return !!x.lectureManual || lectureTotal(d) >= set().targetMin; }
+// exam weeks (last 3 days before BEE, end-sem prep and exams): past papers in the focus timer count too
+function examWeek(d) { const st = set(), b = diffDays(d, st.beeExam); return (b >= 0 && b <= 3) || (d >= st.prepStart && d <= st.examEnd); }
+const studyTarget = d => lectureTotal(d) + (examWeek(d) ? ((S.days[d] || {}).focusMin || 0) : 0);
+function lectureDone(d) { const x = S.days[d] || {}; return !!x.lectureManual || studyTarget(d) >= set().targetMin; }
 function revisionState(d) {
   // done if nothing was due that day, or everything due by then got done that day
   let due = 0, open = 0;
@@ -590,7 +597,7 @@ function renderToday() {
   // targets, in the order you do them; each opens its tab
   const h = habits(t), r = revInfo(t);
   const tg = [
-    ['1', 'Lecture', `${Math.min(lectureTotal(t), st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
+    ['1', examWeek(t) ? 'Study' : 'Lecture', `${Math.min(studyTarget(t), st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
     ['2', 'Notes', 'Check in', h.notes, 'learn'],
   ];
   if (r.applies) tg.push(['3', 'Revise', `${r.due - r.left}/${r.due}`, h.revision, 'notes']);
@@ -689,10 +696,10 @@ function suggestions() {
 
   // 5. lecture: are you on track to finish before bedtime?
   if (!h.lecture && !lateNight && toExam !== 0) {
-    const left = Math.max(0, st.targetMin - lectureTotal(t));
+    const left = Math.max(0, st.targetMin - studyTarget(t)), ew = examWeek(t);
     const latest = BEDTIME - left - 45;                 // 45 min for notes + check-in
-    if (nowM >= latest) add('lecture', 82, 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
-    else if (nowM >= latest - 120) add('lecture', 66, `${fmtM(left)} of lecture left today`, `Start by ${clock(latest)} to finish before 10 pm.`, 'learn');
+    if (nowM >= latest) add('lecture', 82, ew ? 'Start a past-paper focus block now' : 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
+    else if (nowM >= latest - 120) add('lecture', 66, `${fmtM(left)} of ${ew ? 'study (lecture or focus timer)' : 'lecture'} left today`, `Start by ${clock(latest)} to finish before 10 pm.`, 'learn');
   }
 
   // 6. check-in in the evening (unlocks apps, keeps streak)
@@ -741,7 +748,7 @@ function suggestions() {
   }
 
   // 11. subject balance over 14 days (Sem IV video split)
-  if (t >= st.semStart && !lateNight) {
+  if (t > st.beeExam && t < st.prepStart && !lateNight) {
     const by = {}; let tot = 0;
     for (let i = 0; i < 14; i++) { const bs = (S.days[addDays(t,-i)]||{}).bySubject || {}; for (const k in bs) { by[k] = (by[k]||0) + bs[k]; tot += bs[k]; } }
     if (tot >= 300) for (const k of ['SA','GEO']) if ((by[k]||0) / tot < 0.2)
@@ -888,7 +895,7 @@ Use simple English (English is not their first language). For questions about th
 The user can also ask study doubts (GATE Civil, college subjects, engineering maths, BEE) and calculations. Then act as a patient tutor: explain step by step with the formula, what each symbol means, the working, and the final answer with units. If you have a code tool, use it for any arithmetic and then state the result. Double-check numbers. For theory, end with 2-4 key words to remember and the questions to ask yourself to build a full exam answer; never invent random-letter acronyms (a short rhyme or a logical order is fine). Keep doubts under about 220 words unless asked for more, and offer to go deeper.
 Formatting: no LaTeX and no $ signs. Write maths in plain text with Unicode, like σ = M·y / I, x², √(b² − 4ac), 10⁻³. You may use **bold**, short "- " lists and numbered steps.
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH GATE maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical (backlog), GATE other GATE subject, REV review day.
-Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
+Current settings: ${JSON.stringify({ beeExam:st.beeExam, semStart:st.semStart, prepStart:st.prepStart, examStart:st.examStart, examEnd:st.examEnd, targetMin:st.targetMin, blockFrom:st.blockFrom, blockOn:st.blockOn, offline:!!st.offline, focusLen:st.focusLen, breakLen:st.breakLen, weekdaySubjects:Object.fromEntries([0,1,2,3,4,5,6].map(d => [DAYNAMES[d], ((st.timetable&&st.timetable[d])||ROTATION[d]) === 'MIX' ? 'MIX (SA/GEO alternate weeks, SUR on the first one of the month)' : (st.timetable&&st.timetable[d])||ROTATION[d]])) })}
 Today's targets (true = done): ${JSON.stringify(h)}
 Screen time today (minutes): ${(() => { const sc = screenTime(); if (!sc || !sc.days[0]) return 'unknown'; return Object.entries(sc.days[0].apps).sort((a,b) => b[1]-a[1]).slice(0,8).map(([p,m]) => (sc.labels[p]||p) + ' ' + m + (isDistracting(p) ? ' (distracting)' : '')).join(', '); })()}
 App limits (minutes/day, manual + AI): ${JSON.stringify(effLimits())} · parachutes left this week: ${chutesLeft()} of ${st.parachutesPerWeek || 3} · bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}
@@ -1238,12 +1245,13 @@ function startLaptopSync() { clearInterval(laptopTimer); laptopTimer = setInterv
 /* ---------------- LEARN: 1 lecture  2 notes check-in ---------------- */
 function openStudy(sect) { A && A.openUrl(set().studyUrl + '#' + sect); }
 function renderLearn() {
-  const st = set(), t = todayStr(), x = S.days[t] || {}, h = habits(t), lm = lectureTotal(t);
+  const st = set(), t = todayStr(), x = S.days[t] || {}, h = habits(t), lm = studyTarget(t);
   let html = `<div class="modepill"><button class="${st.offline?'':'on'}" onclick="set().offline=false; save(); render()">${IC.spark.replace('class="i"','class="i" style="width:15px;height:15px;display:inline;vertical-align:-3px"')} AI notes</button>
     <button class="${st.offline?'on':''}" onclick="set().offline=true; save(); render()">Offline mode</button></div>`;
   // step 1
   html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.lecture?'done':''}">${h.lecture?'✓':'1'}</span>Watch today's lecture</div>
     <h3 class="num">${x.lectureManual ? 'Watched on laptop' : `${lm} / ${st.targetMin} min`}</h3>
+    ${examWeek(t) ? `<div class="w">Exam week: focus-timer time on past papers counts too.</div>` : ''}
     ${x.lectureLaptop ? `<div class="w">Phone ${x.lectureMin||0} min + laptop ${x.lectureLaptop} min</div>` : ''}
     ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/st.targetMin*100)}%"></div></div>`}
     <div class="group" style="margin-top:14px;background:#0A0A0B">
@@ -1713,7 +1721,7 @@ function renderSettings() {
   ${fold('Dates', `${date('beeExam','BEE backlog exam')}${date('semStart','Sem IV starts')}${date('prepStart','End-sem prep starts')}${date('examStart','End-sem exams start')}${date('examEnd','End-sem exams end')}${date('startDate','Plan start date')}`)}
   ${fold('Video subject per day', [1,2,3,4,5,6,0].map(d => { const cur = (st.timetable && st.timetable[d]) || ROTATION[d];
       return `<div class="item"><div class="tx"><b>${DAYNAMES[d]}</b></div>
-        <select class="sm" onchange="setDay(${d}, this.value)">${['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV'].map(k => `<option value="${k}" ${k===cur?'selected':''}>${k==='REV'?'Review day':SUBJ[k].short}</option>`).join('')}</select></div>`; }).join('')
+        <select class="sm" onchange="setDay(${d}, this.value)">${['SA','GEO','SUR','MATH','AI','CYB','BEE','GATE','REV','MIX'].map(k => `<option value="${k}" ${k===cur?'selected':''}>${k==='REV'?'Review day':k==='MIX'?'Mix: Str/Geo, Surv 1st wk':SUBJ[k].short}</option>`).join('')}</select></div>`; }).join('')
       + `<div class="item"><div class="tx"><span>Claude's weekly plan in your calendar overrides these on the days it covers.</span></div></div>`)}
   ${fold('Reminder times', `${sw('remindersOn','Daily reminders','')}${time('remindMorning','Morning plan')}${time('remindRevision','Revision due')}${time('remindCheckin','Evening check-in')}${time('remindSummary','Nightly summary')}`)}
   ${fold('Laptop blocking lists', `<div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Sites (tab title words)</b></div>

@@ -18,3 +18,6 @@ Screen time card (Tracker), daily app limits (warn 80%, then locked till tomorro
 
 ## Build 17
 Parachutes (S.parachutes, settings.parachutesPerWeek=3; Store.parachuteOn skips limit+bed lock, not check-in). AI limits: AiLimits.kt (prefs "ai"), nightly offer with Yes/Not now/Never, Gemini picks start+goal (rule fallback), steps down 15% on Mondays; manual limit wins and clears AI one.
+
+## Build 24 (20 Dec 2026)
+Friday default video day = MIX (Surveying on the first Friday of the month, else SA/GEO alternate weeks from startDate; same on the study page). Exam weeks (last 3 days before BEE, prepStart..examEnd): focus-timer minutes count toward the lecture target ("Study"). "Falling behind" balance tip only between beeExam and prepStart.
