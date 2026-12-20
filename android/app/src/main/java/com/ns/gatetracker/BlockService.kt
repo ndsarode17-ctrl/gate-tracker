@@ -15,6 +15,7 @@ class BlockService : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
+        if (Essential.isEssential(this, pkg)) return   // payments, calls, maps... never blocked
         val lim = Store.limitFor(this, pkg)
         if (pkg !in Store.blockedApps(this) && lim == 0) return
         var used = -1

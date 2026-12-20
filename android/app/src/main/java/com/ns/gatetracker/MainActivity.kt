@@ -401,6 +401,8 @@ class MainActivity : Activity() {
         /** Leave the block screen: go to the home screen, not back to the blocked app. */
         @JavascriptInterface fun aiLimits(): String = AiLimits.all(c).toString()
         @JavascriptInterface fun aiForget(pkg: String) = AiLimits.forget(c, pkg)
+        /** Apps that are always allowed (payments, calls, maps...). */
+        @JavascriptInterface fun essentialApps(): String = JSONArray(Essential.all(c).toList()).toString()
 
         @JavascriptInterface fun goHome() {
             runOnUiThread {

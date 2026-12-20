@@ -56,7 +56,7 @@ object AiLimits {
             "com.anthropic.claude", "com.google.android.dialer", "com.android.settings", "com.google.android.apps.messaging")
         val nowMs = System.currentTimeMillis()
         val best = week.filter { (k, m) ->
-            k !in skip && k !in never && !manual.has(k) && !ai.has(k) && m / 7 >= 45 &&
+            k !in skip && !Essential.isEssential(c, k) && k !in never && !manual.has(k) && !ai.has(k) && m / 7 >= 45 &&
                 nowMs - p(c).getLong("nope_$k", 0) > 14L * 86400000
         }.maxByOrNull { it.value } ?: return
         val avg = best.value / 7

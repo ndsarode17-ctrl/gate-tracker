@@ -118,6 +118,7 @@ object Store {
 
     /** Why this app should be stopped right now: "bed", "limit", "checkin" or null. */
     fun blockReason(c: Context, pkg: String, usedMin: () -> Int): String? {
+        if (Essential.isEssential(c, pkg)) return null
         val blocked = pkg in blockedApps(c)
         val chute = parachuteOn(c, pkg)
         if (blocked && !chute && isBedtime(c)) return "bed"

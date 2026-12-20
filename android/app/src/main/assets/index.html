@@ -1739,11 +1739,15 @@ function renderSettings() {
 }
 let apps = null;
 function getApps() { if (!apps) { try { apps = A ? JSON.parse(A.listApps()) : []; } catch(e) { apps = []; } } return apps; }
-const NEVER = ['com.ns.gatetracker','com.anthropic.claude','com.android.settings','com.samsung.android.dialer','com.google.android.dialer','com.android.phone'];
+const NEVER_BASE = ['com.ns.gatetracker','com.anthropic.claude','com.android.settings','com.samsung.android.dialer','com.google.android.dialer','com.android.phone'];
+/* always-allowed apps (payments, banking, calls, maps, camera, clock, your own apps): found by the app, never blocked or limited */
+let NEVER_CACHE = null;
+function neverList() { if (!NEVER_CACHE) { let e = []; try { e = A && A.essentialApps ? JSON.parse(A.essentialApps()) : []; } catch(x) {} NEVER_CACHE = NEVER_BASE.concat(e); } return NEVER_CACHE; }
+const NEVER = { includes: pkg => neverList().includes(pkg) || String(pkg).startsWith('com.ns.') };
 function appPicker() {
   const st = set();
   const list = getApps().filter(a => !NEVER.includes(a.pkg) && a.pkg !== st.lectureApp);
-  sheet(`<h2>Blocked apps</h2><div class="w">These stay locked until you check in each day. Your lecture app, Claude, phone and settings are never blocked.</div>
+  sheet(`<h2>Blocked apps</h2><div class="w">These stay locked until you check in each day. Always allowed, no setup needed: your lecture app, Claude, payment and bank apps (GPay, YONO, any UPI app), calls, messages, maps, camera, clock and your own apps.</div>
     <div class="group">${list.map(a => `<div class="item"><div class="tx"><b>${esc(a.label)}</b></div>
       <button class="sw ${st.blocked.includes(a.pkg)?'on':''}" onclick="toggleBlocked('${esc(a.pkg)}', this)"></button></div>`).join('')}</div>`);
 }
