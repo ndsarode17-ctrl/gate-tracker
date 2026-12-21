@@ -20,58 +20,79 @@ object Usage {
 
     fun minutesToday(c: Context, pkg: String): Int {
         if (!hasAccess(c)) return -1
-        val usm = c.getSystemService(UsageStatsManager::class.java)
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        val start = cal.timeInMillis
-        val now = System.currentTimeMillis()
-        val events = usm.queryEvents(start, now)
-        val e = UsageEvents.Event()
-        var openedAt = -1L
-        var total = 0L
-        var seen = false
-        while (events.hasNextEvent()) {
-            events.getNextEvent(e)
-            if (e.packageName != pkg) continue
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> if (openedAt < 0) openedAt = e.timeStamp
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    // App was already open at midnight
-                    if (openedAt < 0 && !seen) openedAt = start
-                    if (openedAt >= 0) { total += e.timeStamp - openedAt; openedAt = -1 }
-                }
-            }
-            seen = true
-        }
-        if (openedAt >= 0) total += now - openedAt
-        return (total / 60000).toInt()
+        return minutesByApp(c, dayStart(0), System.currentTimeMillis())[pkg] ?: 0
     }
 
-    /** Minutes in each app between two times. Uses foreground events, like minutesToday. */
+    /**
+     * Minutes each app was really in use between two times, like Digital Wellbeing:
+     * only while the screen is on AND unlocked. So an alarm ringing on the lock screen,
+     * or an app left "open" when the screen turned off, no longer counts for hours.
+     */
     fun minutesByApp(c: Context, start: Long, end: Long): Map<String, Int> {
         if (!hasAccess(c)) return emptyMap()
         val usm = c.getSystemService(UsageStatsManager::class.java)
-        val events = usm.queryEvents(start, end)
-        val e = UsageEvents.Event()
-        val open = HashMap<String, Long>()
-        val total = HashMap<String, Long>()
-        val seen = HashSet<String>()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(e)
-            val p = e.packageName ?: continue
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> if (p !in open) open[p] = e.timeStamp
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    val from = open.remove(p) ?: (if (p !in seen) start else null)
-                    if (from != null) total[p] = (total[p] ?: 0L) + (e.timeStamp - from)
+        val ON = 15; val OFF = 16; val LOCK = 17; val UNLOCK = 18   // UsageEvents.Event SCREEN_* / KEYGUARD_* (API 28)
+        val RES = UsageEvents.Event.ACTIVITY_RESUMED; val PAU = UsageEvents.Event.ACTIVITY_PAUSED; val STO = UsageEvents.Event.ACTIVITY_STOPPED
+
+        // pass 1: state at `start` (screen on? unlocked?) and apps already in front at `start`
+        var screenOn: Boolean? = null; var unlocked: Boolean? = null
+        val firstSeen = HashSet<String>(); val openAtStart = HashSet<String>()
+        run {
+            val ev = usm.queryEvents(start, end); val e = UsageEvents.Event()
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e)
+                when (e.eventType) {
+                    ON -> if (screenOn == null) screenOn = false
+                    OFF -> if (screenOn == null) screenOn = true
+                    LOCK -> if (unlocked == null) unlocked = true
+                    UNLOCK -> if (unlocked == null) unlocked = false
+                    RES, PAU, STO -> { val p = e.packageName ?: continue
+                        if (firstSeen.add(p) && e.eventType == PAU) openAtStart.add(p) }
                 }
             }
-            seen.add(p)
         }
-        for ((p, from) in open) total[p] = (total[p] ?: 0L) + (end - from)
+        var active = (screenOn ?: true) && (unlocked ?: true)
+        var isOn = screenOn ?: true; var isUnlocked = unlocked ?: true
+
+        // pass 2: sessions = app in front while active
+        val front = HashMap<String, HashSet<String>>()       // pkg -> resumed activity classes
+        for (p in openAtStart) front[p] = hashSetOf("?")
+        val since = HashMap<String, Long>()                  // pkg -> counting since
+        val total = HashMap<String, Long>()
+        fun credit(p: String, t: Long) { val f = since.remove(p) ?: return; if (t > f) total[p] = (total[p] ?: 0L) + (t - f) }
+        if (active) for (p in openAtStart) since[p] = start
+        val ev = usm.queryEvents(start, end); val e = UsageEvents.Event()
+        while (ev.hasNextEvent()) {
+            ev.getNextEvent(e)
+            val t = e.timeStamp
+            when (e.eventType) {
+                RES -> { val p = e.packageName ?: continue
+                    front.getOrPut(p) { HashSet() }.add(e.className ?: "?")
+                    if (active && p !in since) since[p] = t }
+                PAU, STO -> { val p = e.packageName ?: continue
+                    val set = front[p] ?: continue
+                    if (!set.remove(e.className ?: "?")) set.remove("?")
+                    if (set.isEmpty()) { front.remove(p); credit(p, t) } }
+                ON, OFF, LOCK, UNLOCK -> {
+                    when (e.eventType) { ON -> isOn = true; OFF -> isOn = false; LOCK -> isUnlocked = false; UNLOCK -> isUnlocked = true }
+                    val now = isOn && isUnlocked
+                    if (active && !now) for (p in since.keys.toList()) credit(p, t)
+                    if (!active && now) for (p in front.keys) since[p] = t
+                    active = now
+                }
+            }
+        }
+        for (p in since.keys.toList()) credit(p, end)
         return total.mapValues { (it.value / 60000).toInt() }.filterValues { it > 0 }
+    }
+
+    /** Home screens, system UI and background bits: never shown as "apps" in screen time. */
+    fun notApps(c: Context): Set<String> {
+        val pm = c.packageManager
+        val homes = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }
+        return (homes + listOf(c.packageName, "com.android.systemui", "android", "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller", "com.android.intentresolver")).toSet()
     }
 
     fun dayStart(daysAgo: Int): Long = Calendar.getInstance().apply {

@@ -21,6 +21,11 @@
 
     <!-- To list the apps you can choose to block -->
     <queries>
+        <!-- home screens, so screen time can leave them out -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

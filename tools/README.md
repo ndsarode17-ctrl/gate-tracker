@@ -24,3 +24,6 @@ Friday default video day = MIX (Surveying on the first Friday of the month, else
 
 ## College lectures + attendance (21 Dec 2026)
 SY-B, batch B2 timetable is COLLEGE_TT in index.html (Sunday = Foreign Language, day not confirmed). Tracker shows today's lectures as a to-do card (tap: attended → missed → cancelled → clear), overall attendance = attended / (attended + missed), attendance calendar sheet (attCal), lectures in daySheet. Marks: S.days[d].att[start]; holidays: S.days[d].noCollege; timetable edits go to settings.collegeTT. Assistant knows the timetable and has tools mark_attendance, set_no_college, set_lecture, remove_lecture. Same lectures are in Google Calendar as plain weekly events (no [GT:] tag, so the app ignores them).
+
+## Build 28: screen time fix
+Usage.minutesByApp counts only while the screen is on AND unlocked (SCREEN_*/KEYGUARD_* events), per-activity resumed tracking; apps open at the start of the range count only if their first event is PAUSED. Screen time hides home screens (Usage.notApps) and packages without a launcher icon. screenTime() also returns `cats` (Play Store category). JS likelyDistracting(): category game/video/social or DISTRACT_NAME; counts as distracting; suggestion "Block X?" opens blockSheet(); settings.notDistracting = user said no.

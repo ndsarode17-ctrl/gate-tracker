@@ -360,8 +360,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun screenTime(n: Int): String {
             val out = JSONObject(); val days = JSONArray(); val labels = JSONObject()
             if (!Usage.hasAccess(c)) return out.put("days", days).put("labels", labels).toString()
-            val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-            val skip = setOf(packageName, home, "com.android.systemui", "android")
+            val skip = Usage.notApps(c)
+            val cats = JSONObject()
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             for (k in 0 until n.coerceIn(1, 14)) {
                 val start = Usage.dayStart(k)
@@ -369,14 +369,19 @@ class MainActivity : Activity() {
                 val apps = JSONObject()
                 for ((pkg, m) in Usage.minutesByApp(c, start, end)) {
                     if (pkg in skip) continue
+                    // apps without an icon in the app drawer are system parts (launchers, services): skip them
+                    if (packageManager.getLaunchIntentForPackage(pkg) == null) continue
                     apps.put(pkg, m)
-                    if (!labels.has(pkg)) labels.put(pkg, try {
-                        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-                    } catch (e: Exception) { pkg.substringAfterLast('.') })
+                    if (!labels.has(pkg)) {
+                        val info = try { packageManager.getApplicationInfo(pkg, 0) } catch (e: Exception) { null }
+                        labels.put(pkg, info?.let { packageManager.getApplicationLabel(it).toString() } ?: pkg.substringAfterLast('.'))
+                        // Play Store category: 0 game, 2 video, 4 social (used to suggest apps to block)
+                        if (info != null) cats.put(pkg, info.category)
+                    }
                 }
                 days.put(JSONObject().put("date", fmt.format(java.util.Date(start))).put("apps", apps))
             }
-            return out.put("days", days).put("labels", labels).toString()
+            return out.put("days", days).put("labels", labels).put("cats", cats).toString()
         }
 
         // Do Not Disturb during focus

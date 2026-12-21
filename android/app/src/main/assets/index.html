@@ -827,6 +827,9 @@ function suggestions() {
     const dist = apps.reduce((a,[,m]) => a+m, 0), study = lectureTotal(t) + (x.focusMin||0);
     if (apps.length && dist >= 45 && dist > study)
       add('screen', 74, `${sc.labels[apps[0][0]] || 'Distracting apps'}: ${fmtM(apps[0][1])} today`, `That's more than your study time (${fmtM(study)}). Put the phone away and start ${h.lecture ? 'revision' : 'the lecture'}.`, h.lecture ? 'notes' : 'learn');
+    const sug = blockSuggestions(), sugMin = sug.reduce((a,[,m]) => a+m, 0);
+    if (sug.length && sugMin >= 15)
+      add('block', 72, `Block ${sug.slice(0,2).map(([p]) => sc.labels[p] || p).join(' and ')}${sug.length > 2 ? ' +' + (sug.length - 2) : ''}?`, `${fmtM(sugMin)} on them today and they aren't blocked yet. Tap to choose.`, 'block');
     for (const [p, m] of Object.entries(sc.days[0].apps)) { const l = effLimits()[p];
       if (l && m >= l * 0.8 && m < l) { add('limit', 63, `${sc.labels[p] || p}: ${l - m} min left today`, 'After that it locks until tomorrow.', 'today'); break; } }
   }
@@ -880,7 +883,7 @@ function suggestionsCard() {
   const list = suggestions();
   if (!list.length) return '';
   return `<div class="label">Suggestions</div><div class="group">${list.map((s, i) =>
-    `<${s.go ? 'button' : 'div'} class="item" ${s.go ? `onclick="openTab('${s.go}')"` : ''}>
+    `<${s.go ? 'button' : 'div'} class="item" ${s.go ? `onclick="${s.go === 'block' ? 'blockSheet()' : `openTab('${s.go}')`}"` : ''}>
       <div class="ic ${i === 0 && s.pri >= 80 ? 'red' : ''}" style="${i === 0 && s.pri >= 80 ? '' : 'color:#fff'}">${s.pri >= 80 ? IC.warn : IC.spark}</div>
       <div class="tx"><b>${esc(s.text)}</b><span>${esc(s.why)}</span></div>${s.go ? IC.chev : ''}</${s.go ? 'button' : 'div'}>`).join('')}</div>`;
 }
@@ -1278,7 +1281,28 @@ function screenTime() {
   if (!screenCache || Date.now() - screenAt > 60000) { try { screenCache = JSON.parse(A.screenTime(7)); screenAt = Date.now(); } catch(e) { screenCache = null; } }
   return screenCache;
 }
-const isDistracting = pkg => (set().blocked || []).includes(pkg) || (effLimits()[pkg] || 0) > 0;
+const isDistracting = pkg => (set().blocked || []).includes(pkg) || (effLimits()[pkg] || 0) > 0 || likelyDistracting(pkg);
+// social, video and game apps count as distracting even before you block them (Play Store category or a known name)
+const DISTRACT_NAME = /instagram|instander|facebook|snapchat|twitter|^x$|threads|reddit|youtube|netflix|hotstar|primevideo|prime video|jiocinema|mxplayer|moj|josh|sharechat|tiktok|pinterest|discord|telegram|9gag|quora|bgmi|pubg|freefire|free fire|clash|candy/i;
+function likelyDistracting(pkg) {
+  if (NEVER.includes(pkg) || pkg === set().lectureApp || (set().notDistracting || []).includes(pkg)) return false;
+  const sc = screenCache || {}, cat = (sc.cats || {})[pkg], lab = (sc.labels || {})[pkg] || '';
+  return cat === 0 || cat === 2 || cat === 4 || DISTRACT_NAME.test(lab) || DISTRACT_NAME.test(pkg);
+}
+// apps used today that look distracting but are not blocked or limited yet
+function blockSuggestions() {
+  const sc = screenTime(); if (!sc || !sc.days[0]) return [];
+  const b = set().blocked || [], lim = effLimits();
+  return Object.entries(sc.days[0].apps).filter(([p]) => likelyDistracting(p) && !b.includes(p) && !lim[p]).sort((a,b) => b[1]-a[1]);
+}
+function blockSheet() {
+  const list = blockSuggestions(), sc = screenCache || { labels:{} }, st = set();
+  sheet(`<h2>Apps to block</h2><div class="w">These look like social, video or game apps and you used them today. Blocked apps stay locked until your notes check-in each day. You can also set a daily limit instead, in Settings → Daily app limits.</div>
+    ${list.length ? `<div class="group">${list.map(([p,m]) => `<div class="item"><div class="tx"><b>${esc(sc.labels[p] || p)}</b><span>${m} min today</span></div>
+      <button class="sw ${st.blocked.includes(p)?'on':''}" onclick="toggleBlocked('${esc(p)}', this)"></button></div>`).join('')}</div>` : '<div class="w">Nothing to suggest right now.</div>'}
+    <button class="pill" onclick="ignoreSuggested()">These aren't distracting</button>`);
+}
+function ignoreSuggested() { const st = set(); st.notDistracting = (st.notDistracting || []).concat(blockSuggestions().map(x => x[0])); save(true); closeSheet(); render(); }
 /* limits: manual ones live in settings.limits; AI ones live on the phone (A.aiLimits) and a manual one always wins */
 let aiCache = null, aiAt = 0;
 function aiLim() { if (!A || !A.aiLimits) return {}; if (Date.now() - aiAt > 5000) { try { aiCache = JSON.parse(A.aiLimits()); } catch (e) { aiCache = {}; } aiAt = Date.now(); } return aiCache || {}; }
