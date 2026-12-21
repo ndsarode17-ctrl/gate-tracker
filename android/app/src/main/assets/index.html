@@ -140,6 +140,8 @@
   .cell.green { background:#0F2A1B; box-shadow:inset 0 0 0 1px #5FCB8A; color:#fff; }
   .cell.green .dots i.on { background:#5FCB8A; }
   .cell.skip { background:var(--red-bg); box-shadow:inset 0 0 0 1px #4A0E11; }
+  .cell.att-part { background:#2A1A0B; box-shadow:inset 0 0 0 1px #F2994A; color:#fff; }
+  .cell.att-open { box-shadow:inset 0 0 0 1px var(--s3); }
   .cell.rev { background:#1E0E17; box-shadow:inset 0 0 0 1px #5A2A44; }
   .cell.rev.today { box-shadow:inset 0 0 0 1.5px #fff; }
   .cell .ai { position:absolute; top:3px; left:5px; font-size:9px; color:var(--muted); }
@@ -457,6 +459,115 @@ function locked() {
   return !(S.days[t] && S.days[t].unlocked);
 }
 
+/* ---------------- college timetable + attendance ----------------
+   SY-B, practical batch B2, Term II 2026-27 (dept timetable Ver.010). Sundays are working days.
+   Each lecture: [start, end, code, name, room, teacher, practical?]. Editable from the assistant
+   (copy saved in settings.collegeTT). Marks live in S.days[d].att[start] = 'y' | 'n' | 'c'. */
+const T_YLB = 'Dr. Y. L. Bhirud', T_RCP = 'Mr. R. C. Patil', T_KTP = 'Dr. K. T. Patil', T_SJK = 'Dr. S. J. Kadbhane',
+      T_KSB = 'Mr. K. S. Bhusal', T_APS = 'Dr. A. P. Shelorkar', T_MBP = 'Mr. M. B. Patil', T_TSB = 'Mr. T. S. Bankar';
+const COLLEGE_TT = {
+  1: [['10:00','11:00','SA','Structural Analysis','C102',T_YLB], ['11:00','12:00','SUR','Surveying & Geomatics','C102',T_RCP],
+      ['12:45','14:45','ES','Environmental Studies','C207A',T_KTP,1], ['15:00','16:00','ES','Environmental Studies','C202',T_KTP]],
+  2: [['11:00','12:00','SA','Structural Analysis','C102',T_YLB], ['12:45','13:45','SUR','Surveying & Geomatics','C202',T_RCP],
+      ['13:45','14:45','BE','Business Economics','C202',T_YLB], ['15:00','17:00','SUR','Surveying & Geomatics','C208B',T_RCP,1]],
+  3: [['10:00','11:00','GTE','Geotechnical Engineering','C102',T_SJK], ['11:00','12:00','SA','Structural Analysis','C102',T_YLB],
+      ['12:45','14:45','STCE','Software Techniques in Civil Engg','C210A',T_KSB,1], ['15:00','17:00','ICS','Intro to Cyber Security','C102',T_APS,1]],
+  4: [['10:00','12:00','STCE','Software Techniques in Civil Engg','C210A',T_KSB,1], ['12:45','13:45','SUR','Surveying & Geomatics','C102',T_RCP],
+      ['13:45','14:45','ICS','Intro to Cyber Security','C102',T_APS], ['15:00','16:00','GTE','Geotechnical Engineering','C201',T_SJK],
+      ['16:00','17:00','BE','Business Economics','C201',T_YLB]],
+  5: [['10:00','12:00','GTE','Geotechnical Engineering','C106A',T_SJK,1], ['12:45','13:45','AI','Artificial Intelligence','C201',T_MBP],
+      ['13:45','14:45','ICS','Intro to Cyber Security','C201',T_APS], ['15:00','16:00','GTE','Geotechnical Engineering','C201',T_SJK],
+      ['16:00','17:00','BE','Business Economics','C201',T_YLB]],
+  6: [['10:00','11:00','ICS','Intro to Cyber Security','C201',T_APS], ['11:00','12:00','AI','Artificial Intelligence','C201',T_MBP]],
+  0: [['12:45','14:45','FL','Foreign Language','',T_TSB]],
+};
+const ATT_LABEL = { y:'Attended', n:'Missed', c:'Cancelled' };
+const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const clock12 = s => { const [h,m] = s.split(':').map(Number); return `${(h+11)%12+1}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
+function collegeTT() { return set().collegeTT || COLLEGE_TT; }
+// lectures run from semStart until end-sem prep starts (none in prep, exams or the break)
+function inTerm(d) { const st = set(); return d >= st.semStart && !(d >= st.prepStart && d < st.nextTerm); }
+function collegeDay(d) { return inTerm(d) && !(S.days[d] && S.days[d].noCollege); }
+function lecturesOn(d) {
+  if (!collegeDay(d)) return [];
+  return (collegeTT()[parse(d).getDay()] || []).map(([s,e,code,name,room,teacher,prac]) => ({ s, e, code, name, room:room||'', teacher:teacher||'', prac:!!prac }))
+    .sort((a,b) => toMin(a.s) - toMin(b.s));
+}
+const attOf = (d, s) => ((S.days[d] || {}).att || {})[s] || '';
+function dayAtt(d) {
+  const t = todayStr(), nowM = new Date().getHours()*60 + new Date().getMinutes(), o = { total:0, y:0, n:0, c:0, open:0 };
+  for (const l of lecturesOn(d)) {
+    o.total++; const v = attOf(d, l.s);
+    if (v) o[v]++; else if (d < t || (d === t && toMin(l.e) <= nowM)) o.open++;
+  }
+  return o;
+}
+// overall attendance: attended / (attended + missed); cancelled ones don't count
+function attStats() {
+  const st = set(), t = todayStr(), o = { y:0, n:0, open:0 };
+  for (let d = st.semStart; d <= t; d = addDays(d, 1)) { const a = dayAtt(d); o.y += a.y; o.n += a.n; o.open += a.open; }
+  o.held = o.y + o.n; o.pct = o.held ? Math.round(100 * o.y / o.held) : null;
+  return o;
+}
+function setAtt(d, s, v) {
+  const x = day(d); x.att = x.att || {};
+  if (v) x.att[s] = v; else delete x.att[s];
+  save(); render();
+  if ($('#sheet').classList.contains('show') && sheetDay === d) daySheet(d);
+}
+// to-do tap: empty -> attended -> missed -> cancelled -> empty
+function cycleAtt(d, s) { const order = ['', 'y', 'n', 'c'], v = attOf(d, s); setAtt(d, s, order[(order.indexOf(v) + 1) % 4]); }
+function toggleNoCollege(d) { const x = day(d); x.noCollege = !x.noCollege; save(); render(); if ($('#sheet').classList.contains('show') && sheetDay === d) daySheet(d); }
+function lectureRows(d) {
+  const t = todayStr(), nowM = new Date().getHours()*60 + new Date().getMinutes();
+  return lecturesOn(d).map(l => {
+    const v = attOf(d, l.s), live = d === t && toMin(l.s) <= nowM && nowM < toMin(l.e), upcoming = d > t || (d === t && toMin(l.s) > nowM);
+    const ic = v === 'y' ? `<div class="ic done">${IC.check}</div>` : v === 'n' ? `<div class="ic red" style="font-size:17px">✕</div>`
+      : v === 'c' ? `<div class="ic" style="font-size:17px">–</div>` : `<div class="ic" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--s3)"></div>`;
+    const end = v ? ATT_LABEL[v] : live ? '<span class="rdot" style="margin-right:6px"></span>Now' : upcoming ? '' : 'Mark';
+    return `<button class="item" onclick="cycleAtt('${d}','${l.s}')" style="min-height:58px;${v==='c'?'opacity:.5':''}">${ic}
+      <div class="tx"><b style="${v==='y'?'text-decoration:line-through;text-decoration-color:var(--dim)':''}">${esc(l.name)}${l.prac ? ' (practical)' : ''}</b>
+      <span>${esc(clock12(l.s))}–${esc(clock12(l.e))}${l.room ? ' · ' + esc(l.room) : ''}</span></div><span class="end" style="${live?'color:#fff':''}">${end}</span></button>`;
+  }).join('');
+}
+function lecturesCard() {
+  const t = todayStr(), list = lecturesOn(t), a = dayAtt(t), all = attStats();
+  if (t < set().semStart) return '';
+  const pctTxt = all.pct === null ? 'No lectures marked yet' : `Overall attendance <b style="color:${all.pct >= 75 ? '#5FCB8A' : 'var(--red)'}">${all.pct}%</b> (${all.y} of ${all.held})`;
+  let html = `<div class="card"><div class="eyebrow">College lectures · SY-B, batch B2</div><h3>${esc(DAYNAMES[parse(t).getDay()])}, ${parse(t).getDate()} ${MONTHS[parse(t).getMonth()]}</h3>
+    <div class="w">${pctTxt}${all.open ? ` · ${all.open} not marked` : ''}</div>`;
+  if (list.length) html += `<div class="group" style="margin-top:14px;background:#0A0A0B">${lectureRows(t)}</div>
+    <div class="w" style="font-size:12px;color:var(--dim);margin-top:8px">Tap a lecture: attended, missed, cancelled.${a.total && a.y === a.total ? ' All attended today.' : ''}</div>`;
+  else html += `<div class="w" style="margin-top:10px">${(S.days[t] || {}).noCollege ? 'Marked as no college today.' : 'No lectures today.'}</div>`;
+  html += `<div class="actions"><button class="pill sm grow" onclick="attCal()">Attendance calendar</button>
+    ${(collegeTT()[parse(t).getDay()] || []).length && inTerm(t) ? `<button class="pill sm" onclick="toggleNoCollege('${t}')">${(S.days[t] || {}).noCollege ? 'College today' : 'No college today'}</button>` : ''}</div></div>`;
+  return html;
+}
+let attMonth = null;
+function attCal(n) {
+  const t = todayStr(); sheetDay = null;
+  if (!attMonth) attMonth = (t < set().semStart ? set().semStart : t).slice(0,7);
+  if (n) { const [yy,mm] = attMonth.split('-').map(Number); attMonth = ymd(new Date(yy, mm-1+n, 1)).slice(0,7); }
+  const [y, m] = attMonth.split('-').map(Number), first = new Date(y, m-1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+  let mY = 0, mN = 0;
+  let html = `<div class="calhead"><button class="navbtn" onclick="attCal(-1)">${IC.left}</button><h3>${MONTHS[m-1]} ${y}</h3><button class="navbtn" onclick="attCal(1)">${IC.right}</button></div>
+    <div class="cal">${['M','T','W','T','F','S','S'].map(d => `<div class="dn">${d}</div>`).join('')}`;
+  for (let i = 0; i < lead; i++) html += `<div class="cell out"></div>`;
+  for (let dd = 1; dd <= days; dd++) {
+    const d = `${y}-${pad(m)}-${pad(dd)}`, a = dayAtt(d), held = a.y + a.n;
+    mY += a.y; mN += a.n;
+    const cls = !a.total || d > t ? '' : (a.open && !held) ? 'att-open' : held && a.n === 0 && !a.open ? 'green' : a.y === 0 && held ? 'skip' : held ? 'att-part' : '';
+    html += `<button class="cell ${d===t?'today':''} ${d<t?'past':''} ${cls}" onclick="daySheet('${d}')"><span class="num">${dd}</span>
+      <span style="font-size:10px;color:var(--muted)">${a.total && d <= t ? (held ? a.y + '/' + held : '') : ''}</span></button>`;
+  }
+  html += `</div><div class="legend"><span><i style="background:#5FCB8A"></i>All attended</span><span><i style="background:#F2994A"></i>Some missed</span><span><i style="background:var(--red)"></i>All missed</span><span><i style="background:var(--s3)"></i>Not marked</span></div>`;
+  const all = attStats();
+  sheet(`<h2>Attendance</h2>
+    <div class="stats"><div><b>${all.pct === null ? '–' : all.pct + '%'}</b><span>overall</span></div><div><b>${all.y}</b><span>attended</span></div><div><b>${all.n}</b><span>missed</span></div></div>
+    <div class="w" style="text-align:center">This month: ${mY} of ${mY + mN} attended${all.open ? ` · ${all.open} past lecture${all.open > 1 ? 's' : ''} not marked yet` : ''}. Cancelled lectures don't count.</div>
+    ${html}<div class="w" style="text-align:center;font-size:12.5px;color:var(--dim)">Tap a day to see or fix its lectures.</div>`);
+}
+
 /* ---------------- phone data sync ---------------- */
 function pullCalendar() {
   if (!A || !A.calendarOk()) return;
@@ -582,6 +693,7 @@ function renderToday() {
       `<button class="item" onclick="${k==='calendar' ? 'Android.askCalendar()' : `Android.openSettings('${k}')`}"><div class="ic red">${IC.warn}</div><div class="tx"><b>${a}</b><span>${b}</span></div>${IC.chev}</button>`).join('') + `</div>`;
   }
 
+  html += lecturesCard();
   html += suggestionsCard();
 
   // plan + study blocks
@@ -879,6 +991,16 @@ const TOOLS = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ match:{ type:'STRING' } }, required:['match'] } },
   { name:'set_app_limit', description:'Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.',
     parameters:{ type:'OBJECT', properties:{ app:{ type:'STRING', description:'app name as the user says it, e.g. Instagram' }, minutes:{ type:'INTEGER' } }, required:['app','minutes'] } },
+  { name:'mark_attendance', description:'Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.',
+    parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'YYYY-MM-DD, default today' }, time:{ type:'STRING', description:'HH:MM start time, or any time during the lecture' },
+      subject:{ type:'STRING', description:'subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use "all" for every lecture that day' }, status:{ type:'STRING', enum:['attended','missed','cancelled','clear'] } }, required:['status'] } },
+  { name:'set_no_college', description:'Mark a date as a holiday / no college (its lectures are not counted), or undo it.',
+    parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'YYYY-MM-DD' }, off:{ type:'BOOLEAN' } }, required:['date','off'] } },
+  { name:'set_lecture', description:'Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.',
+    parameters:{ type:'OBJECT', properties:{ day:{ type:'STRING', enum:DAYNAMES }, start:{ type:'STRING', description:'HH:MM 24-hour' }, end:{ type:'STRING', description:'HH:MM 24-hour' },
+      code:{ type:'STRING' }, name:{ type:'STRING' }, room:{ type:'STRING' }, teacher:{ type:'STRING' }, practical:{ type:'BOOLEAN' } }, required:['day','start','end','code','name'] } },
+  { name:'remove_lecture', description:'Remove a weekly college lecture from the timetable.',
+    parameters:{ type:'OBJECT', properties:{ day:{ type:'STRING', enum:DAYNAMES }, start:{ type:'STRING', description:'HH:MM start time' } }, required:['day','start'] } },
   { name:'mark_lecture_on_laptop', description:'Count today\'s lecture as done because it was watched on the laptop.',
     parameters:{ type:'OBJECT', properties:{ done:{ type:'BOOLEAN' } }, required:['done'] } },
 ]}];
@@ -903,6 +1025,12 @@ Today: lecture ${(S.days[t]||{}).lectureMin||0}/${st.targetMin} min${(S.days[t]|
 Notes compiled on the study page today: ${(() => { const n = S.status && S.status[t] && S.status[t].notes; return n ? n.ai + ' of ' + n.topics + ' topics have AI notes' + (n.topics > n.ai ? ' (some without AI notes)' : '') : 'no information yet (the study page sends it after a check-in there)'; })()}
 Revisions due today: ${(() => { const on = S.status && S.status[t]; const l = [...(on ? on.lines : []), ...dueTopics().map(x => x.tp.topic)]; return l.length ? l.join('; ') : 'none'; })()}
 Reminders the user added:\n${(S.reminders||[]).map(r => '- ' + r.text + ' · ' + reminderWhen(r)).join('\n') || 'none'}
+College timetable (SY-B, practical batch B2; every week; 24-hour times; [P] = practical):
+${[1,2,3,4,5,6,0].map(dw => DAYNAMES[dw] + ': ' + ((collegeTT()[dw] || []).map(l => `${l[0]}-${l[1]} ${l[2]} ${l[3]}${l[6] ? ' [P]' : ''}${l[4] ? ' in ' + l[4] : ' (room not given)'}${l[5] ? ', ' + l[5] : ''}`).join('; ') || 'no lectures')).join('\n')}
+Breaks: lunch 12:00-12:45, tea 14:45-15:00. Saturday afternoon is tech visits / student activities.
+Today's lectures: ${(() => { const l = lecturesOn(t); if (!inTerm(t)) return 'none (not a lecture period)'; if (!l.length) return (S.days[t]||{}).noCollege ? 'none (marked no college)' : 'none'; return l.map(x => `${x.s}-${x.e} ${x.code} in ${x.room || '?'}: ${ATT_LABEL[attOf(t, x.s)] || 'not marked'}`).join('; '); })()}
+Overall attendance: ${(() => { const a = attStats(); return a.pct === null ? 'nothing marked yet' : `${a.pct}% (${a.y} attended of ${a.held}; ${a.open} past lectures not marked)`; })()}
+For "which lecture is at 11" or "which room": use today's weekday unless the user names a day; a lecture covers start <= time < end; answer with the subject, its time and the room. If the time is in a break or has no lecture, say so and give the next one.
 Next 7 days:\n${week}
 Deadlines:\n${dls}`;
 }
@@ -966,6 +1094,29 @@ function runTool(name, a) {
       if (!m) return `No app called "${a.app}" on this phone`;
       const n = Math.max(0, Math.min(600, parseInt(a.minutes, 10) || 0)); setLimit(m.pkg, n);
       return n ? `${m.label}: ${n} min a day` : `${m.label}: no limit`; }
+    case 'mark_attendance': {
+      const d = okDate(a.date) ? a.date : todayStr(), list = lecturesOn(d), code = (a.subject || '').toUpperCase();
+      if (!list.length) return `No lectures on ${nice(d)}`;
+      const hits = code === 'ALL' ? list : list.filter(l => (okTime(a.time) ? toMin(l.s) <= toMin(a.time) && toMin(a.time) < toMin(l.e) : true) && (code ? l.code === code : true));
+      if (!hits.length || (!okTime(a.time) && !code)) return 'Which lecture? Give a time or subject';
+      const v = { attended:'y', missed:'n', cancelled:'c', clear:'' }[a.status]; if (v === undefined) return 'Invalid status';
+      const x = day(d); x.att = x.att || {};
+      for (const l of hits) { if (v) x.att[l.s] = v; else delete x.att[l.s]; }
+      return `${nice(d)}: ${hits.map(l => l.code + ' ' + l.s).join(', ')} ${a.status}`; }
+    case 'set_no_college':
+      if (!okDate(a.date)) return 'Invalid date';
+      day(a.date).noCollege = !!a.off; return `${nice(a.date)}: ${a.off ? 'no college' : 'college day'}`;
+    case 'set_lecture': {
+      const dw = DAYNAMES.indexOf(a.day); if (dw < 0 || !okTime(a.start) || !okTime(a.end) || toMin(a.end) <= toMin(a.start)) return 'Invalid day or times';
+      const tt = JSON.parse(JSON.stringify(collegeTT())); tt[dw] = (tt[dw] || []).filter(l => l[0] !== a.start);
+      tt[dw].push([a.start, a.end, String(a.code).toUpperCase(), a.name, a.room || '', a.teacher || '', a.practical ? 1 : 0]);
+      tt[dw].sort((p,q) => toMin(p[0]) - toMin(q[0])); st.collegeTT = tt;
+      return `${a.day}s ${a.start}-${a.end}: ${a.name}${a.room ? ' (' + a.room + ')' : ''}`; }
+    case 'remove_lecture': {
+      const dw = DAYNAMES.indexOf(a.day); if (dw < 0) return 'Invalid day';
+      const tt = JSON.parse(JSON.stringify(collegeTT())), before = (tt[dw] || []).length;
+      tt[dw] = (tt[dw] || []).filter(l => l[0] !== a.start); if (tt[dw].length === before) return 'No lecture at that time';
+      st.collegeTT = tt; return `Removed ${a.day} ${a.start} lecture`; }
     case 'mark_lecture_on_laptop':
       day(todayStr()).lectureManual = !!a.done; return a.done ? 'Lecture counted as done (laptop)' : 'Laptop mark removed';
   }
@@ -1010,7 +1161,7 @@ GATE CE (when the user says GATE or asks about MATH/GATE subjects): official GAT
 const MODELS = { fast:['gemini-flash-lite-latest','gemini-2.5-flash-lite'], smart:['gemini-flash-latest','gemini-2.5-flash'] };
 const DOUBT_STRONG = /\b(explain|derive|derivation|prove|solve|calculate|compute|formula|doubt|numerical|integrate|integral|differentiate|derivative|matrix|eigen\w*|probability|moment of|bending|stress|strain|shear|deflection|beam|truss|column|soil|permeability|consolidation|bearing capacity|traverse|levelling|ohm'?s?|kirchhoff|thevenin|norton|voltage|resistance|theorem)\b|\d\s*[-+*\/x×^=÷]\s*\d|\d\s*(kn|mm|cm|km|kg|kpa|mpa|gpa|ohm|°)\b|√|∫/i;
 const DOUBT_WEAK = /\b(why|how does|how do|what is|what are|difference between|meaning of|define)\b/i;
-const APP_TALK = /\b(today|tomorrow|tonight|this week|next week|plan|schedule|deadline|remind|reminder|due|left|my |notes compiled|limit|parachute|block|bedtime|check.?in|target|timer|exam (date|on|is)|when is)\b/i;
+const APP_TALK = /\b(lecture|lectures|class|classroom|room|period|practical|attendance|attended|bunk|timetable|today|tomorrow|tonight|this week|next week|plan|schedule|deadline|remind|reminder|due|left|my |notes compiled|limit|parachute|block|bedtime|check.?in|target|timer|exam (date|on|is)|when is)\b/i;
 const isDoubt = t => DOUBT_STRONG.test(t) || (DOUBT_WEAK.test(t) && !APP_TALK.test(t));
 let noThink = false, noCode = false;
 const aiFail = {};
@@ -1435,8 +1586,11 @@ function renderPlan(target) {
   $(target || '#trkBody').innerHTML = html;
 }
 function moveMonth(n) { const [y,m] = calMonth.split('-').map(Number); const d = new Date(y, m-1+n, 1); calMonth = ymd(d).slice(0,7); render(); }
+let sheetDay = null;
 function daySheet(d) {
+  sheetDay = d;
   const p = planOf(d), x = S.days[d] || {}, t = todayStr(), h = habits(d);
+  const lec = lecturesOn(d), hasTT = (collegeTT()[parse(d).getDay()] || []).length && inTerm(d);
   const learned = S.topics.filter(tp => tp.date === d);
   const revisits = S.topics.filter(tp => tp.reviews.some(r => r.due === d));
   sheet(`<h2>${esc(nice(d))}</h2>
@@ -1447,6 +1601,9 @@ function daySheet(d) {
         ...(h.revision === undefined ? [] : [['Revision',h.revision,'']]),['Maths practice',h.maths,x.maths?x.maths.score+'/'+x.maths.total:'']]
         .map(([a,ok,e]) => `<div class="item"><div class="ic ${ok?'done':''}">${ok?IC.check:''}</div><div class="tx"><b>${a}</b></div><span class="end">${esc(e)}</span></div>`).join('')}
     </div>` : ''}
+    ${hasTT ? `<div class="label">College lectures${lec.length ? ' <span class="num">' + dayAtt(d).y + '/' + lec.length + ' attended</span>' : ''}</div>
+      ${lec.length ? `<div class="group">${lectureRows(d)}</div>` : `<div class="w">Marked as no college.</div>`}
+      <div class="actions"><button class="pill sm grow" onclick="attCal()">Attendance calendar</button><button class="pill sm" onclick="toggleNoCollege('${d}')">${x.noCollege ? 'Had college' : 'No college'}</button></div>` : ''}
     ${x.skipReason ? `<div class="card redc"><div class="eyebrow">Skip reason</div><div class="w" style="color:#fff">${esc(x.skipReason)}</div></div>` : ''}
     ${x.focusMin ? `<div class="w">Focused ${x.focusMin} min in ${x.pomos} session${x.pomos>1?'s':''}.</div>` : ''}
     ${learned.length ? `<div class="label">Learned</div><div class="group">${learned.map(tp => `<div class="item"><div class="tx"><b>${esc(tp.topic)}</b><span>${SUBJ[tp.subject].short}</span></div></div>`).join('')}</div>` : ''}

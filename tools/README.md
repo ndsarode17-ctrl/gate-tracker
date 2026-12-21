@@ -21,3 +21,6 @@ Parachutes (S.parachutes, settings.parachutesPerWeek=3; Store.parachuteOn skips 
 
 ## Build 24 (20 Dec 2026)
 Friday default video day = MIX (Surveying on the first Friday of the month, else SA/GEO alternate weeks from startDate; same on the study page). Exam weeks (last 3 days before BEE, prepStart..examEnd): focus-timer minutes count toward the lecture target ("Study"). "Falling behind" balance tip only between beeExam and prepStart.
+
+## College lectures + attendance (21 Dec 2026)
+SY-B, batch B2 timetable is COLLEGE_TT in index.html (Sunday = Foreign Language, day not confirmed). Tracker shows today's lectures as a to-do card (tap: attended → missed → cancelled → clear), overall attendance = attended / (attended + missed), attendance calendar sheet (attCal), lectures in daySheet. Marks: S.days[d].att[start]; holidays: S.days[d].noCollege; timetable edits go to settings.collegeTT. Assistant knows the timetable and has tools mark_attendance, set_no_college, set_lecture, remove_lecture. Same lectures are in Google Calendar as plain weekly events (no [GT:] tag, so the app ignores them).
