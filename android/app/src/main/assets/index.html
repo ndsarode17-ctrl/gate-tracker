@@ -1573,6 +1573,7 @@ function factOne(text) {
   if (cd && /\b(college|class|classes|lecture|lectures)\b/.test(q) && /\b(start|starts|begin|end|ends|over|first|last)\b/.test(q)) { const l = lecturesOn(cd); if (!l.length) return `${when(cd)}: no lectures.`;
     return /\b(end|ends|over|last)\b/.test(q) ? `${when(cd)} college ends at **${clock12(l[l.length-1].e)}**. Last: ${say(l[l.length-1])}.` : `${when(cd)} college starts at **${clock12(l[0].s)}**. First: ${say(l[0])}.`; }
   if (/\b(first|last)\b/.test(q) && !/\b(exam|test|cce)s?\b/.test(q)) return '';
+  if (/\bfree\b/.test(q) && /\brooms?\b|\bteacher|\bsir\b/.test(q)) return '';   // the app knows your free time, not free rooms or teachers
   if (/\bfree\b/.test(q)) { const d = d0 || t, l = lecturesOn(d); if (!l.length) return `${when(d)}: no lectures, so the whole day is free.`;
     const gaps = []; let at = 600; for (const x of l.map(x => [toMin(x.s), toMin(x.e)]).concat([[1020, 1020]])) { let a = at; const cut = [[720, 765], [885, 900]]; for (const [cs, ce] of cut) if (a >= cs && a < ce) a = ce; let b = x[0]; for (const [cs, ce] of cut) if (b > cs && b <= ce) b = cs; if (b - a >= 15) gaps.push([a, b]); at = Math.max(at, x[1]); }
     const c = m => clock12(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); return gaps.length ? `${when(d)}, free between 10 am and 5 pm: ${gaps.map(([a, b]) => `**${c(a)}–${c(b)}**`).join(', ')}, plus the breaks.` : `${when(d)}: no free lecture between 10 am and 5 pm, only the breaks.`; }
