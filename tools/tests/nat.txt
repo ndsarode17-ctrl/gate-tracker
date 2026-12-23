@@ -1,0 +1,73 @@
+what is the difference between compaction and consolidation|D:Compaction removes
+difference between constant head and falling head test|
+what is the difference between static and kinematic indeterminacy|D:Static indet
+difference between bfs and dfs|D:BFS searches
+difference between virus and worm|D:Malware
+difference between plane and geodetic surveying|D:Plane surv
+difference between core type and shell type transformer|D:Core-type
+difference between boussinesq and westergaard theory|D:Boussinesq assumes
+difference between repetition and reiteration method|D:Repetition
+difference between fore bearing and back bearing|D:Fore bearing
+difference between active and passive earth pressure|D:Earth pressure
+difference between theodolite and total station|
+difference between spt and cpt|
+difference between euler and rankine formula|
+difference between dc motor and dc generator|
+difference between supervised and unsupervised learning|D:Supervised
+difference between ids and firewall|
+difference between stress and strain|D:Stress is
+advantages of plane table surveying|
+disadvantages of plane table surveying|
+advantages of triaxial test over direct shear test|
+limitations of plate load test|D:Plate load
+assumptions of rankine theory|D:Rankine's theory finds
+assumptions of terzaghi theory|D:Terzaghi
+assumptions in euler's theory|D:Euler
+assumptions of pure bending|D:Pure bending
+assumptions of laplace equation in seepage|D:Laplace
+steps in moment distribution method|D:Steps
+steps of thevenin's theorem|D:Any linear
+steps in mesh analysis|D:Mesh
+uses of contour maps|D:Uses of
+uses of flow net|D:A flow net
+applications of dc series motor|
+types of levelling|D:Types of lev
+types of piles|D:A pile
+types of curves|D:Horizontal curves
+types of triaxial test|D:Triaxial
+types of machine learning|D:Supervised
+types of hackers|D:White hat
+types of traverse|D:A traverse
+types of gps|
+factors affecting bearing capacity|
+factors affecting permeability of soil|D:Factors
+why is shear force zero where bending moment is maximum|D:Shear force is the slope
+why can an induction motor not run at synchronous speed|D:Slip is
+why does a transformer not work on dc|D:A transformer needs
+why is single phase induction motor not self starting|D:A single-phase
+why is terzaghi theory not used for deep foundations|
+why are contours closed|
+what is the effect of water table on bearing capacity|D:A rising water
+what is the value of carry over factor|D:Carry
+what is the shape factor of a circle|D:Shape factor
+what is the effective length of a column with both ends fixed|D:Effective
+what is fixed end moment for udl|D:Fixed end
+what is the principle of plane table|D:Plane table
+which test is used for soft clay|
+which soil is best for foundation|
+who invented the transformer|
+what is the cost of a total station|
+history of surveying|
+derive the emf equation of transformer|
+draw sfd and bmd for cantilever|
+what is prestressed concrete|
+what is a mat foundation|D:Combined footing
+what is water cement ratio|
+what is superelevation|
+what is bim|
+what is photosynthesis|
+how does theodolite measure vertical angle|
+how to find bearing capacity from spt|
+how is slip calculated|D:Slip
+how do i study for bee|
+is terzaghi theory important for exam|

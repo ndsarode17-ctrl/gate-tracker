@@ -41,3 +41,10 @@ Until beeExam (beePhase) the notes check-in is off: habits() has `bee` instead o
 
 ## Ask: no half answers (23 Dec 2026)
 factAnswer() may answer only if understands() knows every word of the question (KNOWN + subjects, dates, times); otherwise the whole question goes on to the AI. attendanceAnswer() does targets, what-ifs, bunking, per subject. The small AI never counts or compares; missingPart() names anything asked that the app has no data on. After any change to these, run tools/tests/ask_shortcuts.py and read every answer (does it answer the WHOLE question?). Add each wrong answer the user reports to that list.
+
+## 24 Dec 2026: question guard, knowledge, photo notes, sync
+- isQuestion(): a question never changes the app; Gemini gets no tools for it and any call is dropped. groundCall() (Gemini) and fixCall() (offline AI) use only values the user said. Undo also restores AiLimits (A.aiRestore).
+- assets/knowledge.js: HELP (about the app, keep in step with the code) and NOTES2 (checked notes). noteFor() picks the note whose topic comes first in the question and refuses if any important word is not covered. syllabusAnswer() reads SYLLABUS by subject and unit.
+- Notes from photos: S.photoNotes, flushPhotoNotes() with Gemini when online; S.photos[].name is the file name.
+- assets/sync.js: three-way merge through the PRIVATE repo gate-tracker-data (state.json + photos/). S.sync.base = last common version. Counters are per device (day.cnt). Refuses a public repo. Limits, blocked apps, parachutes, laptop PIN and the GitHub key never leave the device; the Gemini key is AES-encrypted with the GitHub key.
+- Tests (paths assume /home/claude/test): big.py (about 1,000 questions + a Gemini that always tries to change things), nat_run.py (natural questions, expected note or AI), sync.py <seed> (phone + tablet, random edits, failures), pn.py (photo notes), e2e.py, many_run.py. In headless Chrome, file:// localStorage is sometimes empty after a reload; that is the browser, not the app.
