@@ -27,3 +27,6 @@ SY-B, batch B2 timetable is COLLEGE_TT in index.html (Sunday = Foreign Language,
 
 ## Build 28: screen time fix
 Usage.minutesByApp counts only while the screen is on AND unlocked (SCREEN_*/KEYGUARD_* events), per-activity resumed tracking; apps open at the start of the range count only if their first event is PAUSED. Screen time hides home screens (Usage.notApps) and packages without a launcher icon. screenTime() also returns `cats` (Play Store category). JS likelyDistracting(): category game/video/social or DISTRACT_NAME; counts as distracting; suggestion "Block X?" opens blockSheet(); settings.notDistracting = user said no.
+
+## BEE unit-by-unit plan (23 Dec 2026)
+Until beeExam (beePhase) the notes check-in is off: habits() has `bee` instead of `notes`. BEE_UNITS in index.html holds units, steps and last dates (days before exam, so moving beeExam moves them). Ticks in S.bee[stepId]=date. One tick or 45 min BEE in the focus timer sets day.unlocked='bee' (beeUnlock); 'free' = nothing required (before beeStart). Current unit = first unfinished one whose last date has not passed. Old open BEE deadlines/overrides were moved once to S.oldBee. Notes check-in returns by itself the day after the exam. Assistant tool: mark_bee_step.

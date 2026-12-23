@@ -94,6 +94,7 @@ class ReminderReceiver : BroadcastReceiver() {
             if (today < s.optString("startDate", Store.DEFAULT_START)) return
         }
         val due = Store.dueCount(c)
+        val bee = today <= s.optString("beeExam", "2027-01-07")   // BEE steps replace the notes check-in
         val checkedIn = Store.day(c, today).optString("unlocked", "").isNotEmpty()
         if (i.getStringExtra("kind") == "custom") {
             Notif.remind(c, 10 + (i.getIntExtra("code", 0) % 1000), "Reminder", i.getStringExtra("text") ?: "", "today")
@@ -107,13 +108,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 val plan = Store.planText(c, today).ifEmpty { "Open the app to see today's plan." }
                 val extra = if (due > 0) " · $due revision${if (due == 1) "" else "s"} due" else ""
-                Notif.remind(c, 0, "Today: $plan", "Lecture, notes, maths practice$extra.", "today")
+                Notif.remind(c, 0, "Today: $plan", (if (bee) "One BEE step, study time, maths practice" else "Lecture, notes, maths practice") + "$extra.", "today")
             }
             "revision" -> if (due > 0) Notif.remind(c, 1,
                 "$due revision${if (due == 1) "" else "s"} due today",
                 "Close the book, write it from memory, then check.", "notes")
-            "checkin" -> if (!checkedIn) Notif.remind(c, 2, "Check in before you sleep",
-                "Upload today's notes photos to unlock your apps and keep the streak.", "today")
+            "checkin" -> if (!checkedIn) Notif.remind(c, 2, if (bee) "BEE step left today" else "Check in before you sleep",
+                if (bee) "Finish one BEE step to unlock your apps and keep the streak." else "Upload today's notes photos to unlock your apps and keep the streak.", "today")
             "summary" -> {
                 val w = Store.read(c).optJSONObject("widget") ?: org.json.JSONObject()
                 val blocked = Store.blockedApps(c)

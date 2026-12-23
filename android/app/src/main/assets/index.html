@@ -255,9 +255,9 @@
   <p class="big" id="blockTitle">Blocked</p>
   <div class="lead" id="blockLead"></div>
   <div class="spacer"></div>
-  <button class="pill white" onclick="hideBlock(); openCheckin()">Check in now</button>
+  <button class="pill white" id="blockGo" onclick="hideBlock(); openCheckin()">Check in now</button>
   <div class="actions">
-    <button class="pill grow" onclick="hideBlock(); openCode()">I have a code</button>
+    <button class="pill grow" id="blockCode" onclick="hideBlock(); openCode()">I have a code</button>
     <button class="pill grow" onclick="hideBlock(); openSkip()">Skip today</button>
   </div>
   <button class="pill" id="chuteBtn" style="display:none">🪂 Use a parachute</button>
@@ -331,6 +331,15 @@ function load() {
   // term dates changed: Sem IV starts 21 Dec 2026 (college schedule, 15 Dec 2026)
   if ((S.settings.v || 0) < 2) { S.settings.semStart = DEFAULTS.semStart; S.settings.v = 2; }
   S.deadlines = S.deadlines || [];
+  // 23 Dec 2026: the new unit-by-unit BEE plan replaces older unfinished BEE tasks (kept in S.oldBee)
+  if (!S.bee) {
+    S.bee = {};
+    const isBee = x => !x.done && x.type !== 'test' && (x.subject === 'BEE' || /\bbee\b|basic electrical/i.test(x.what || '')) && !/exam/i.test(x.what || '');
+    const old = S.deadlines.filter(isBee), ov = {};
+    S.deadlines = S.deadlines.filter(x => !isBee(x));
+    for (const d in (S.overrides || {})) if (S.overrides[d].key === 'BEE' && d <= S.settings.beeExam) { ov[d] = S.overrides[d]; delete S.overrides[d]; }
+    if (old.length || Object.keys(ov).length) S.oldBee = { deadlines:old, overrides:ov };
+  }
   S.days = S.days || {}; S.topics = S.topics || []; S.photos = S.photos || [];
 }
 let saveTimer = null;
@@ -356,6 +365,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 
 /* ---------------- the plan ---------------- */
 // Phases (dates in Settings): until beeExam  BEE backlog after college
+//   (unit by unit, see BEE_UNITS; notes check-in is off until the exam)
 //   beeExam+1 .. prepStart-1  GATE video days after college (rotation below)
 //   prepStart .. examStart-1  end-sem prep (college subjects only)
 //   examStart .. examEnd      end-sem exams; then break till nextTerm: GATE catch-up
@@ -385,9 +395,9 @@ function basePlan(d) {
   if (d >= st.examStart && d <= st.examEnd) return { key:null, type:'exam', text:'End-sem exams', note:'Only the next paper. Past papers, formulas, sleep well.' };
   if (d > st.examEnd && d < st.nextTerm) return { key:'GATE', type:'break', text:'Break: GATE catch-up', note:'Holiday days: two deep GATE blocks and one Udgam lecture.' };
   if (d < exam) {
-    const left = diffDays(d, exam);
-    if (left <= 3) return { key:'BEE', type:'bee', text:'BEE only after college', note:left+' day'+(left>1?'s':'')+' to the backlog exam. Past papers and formulas, no new topics.' };
-    return { key:'BEE', type:'bee', text:'College + BEE backlog', note:'Evening main block: BEE. Keep up with today\'s college lectures in a 15-min recap.' };
+    if (d < beeStart()) return { key:'BEE', type:'bee', text:'College + get ready for BEE', note:'BEE starts ' + nice(beeStart()) + '.' };
+    const u = (d === todayStr() && beeCurrent(d)) || beePlanned(d);
+    return { key:'BEE', type:'bee', text:'BEE: ' + u.short, note:`After college. Finish by ${nice(beeLast(u))}, ${diffDays(d, exam)} day${diffDays(d, exam) > 1 ? 's' : ''} to the exam.` };
   }
   if (d === exam) return { key:'BEE', type:'exam', text:'BEE exam day', note:'Quick formula look only. You\'ve got this.' };
   if (d >= st.prepStart) {
@@ -401,10 +411,94 @@ function basePlan(d) {
   return { key:k, type:'college', text:SUBJ[k].short+' after college', note:'College till 5, then the Udgam video for '+SUBJ[k].short+'.' };
 }
 
+/* ---------------- BEE backlog: one unit at a time ----------------
+   Until the BEE exam the notes check-in is replaced by BEE steps. Ticking one step, or 45 focus minutes on BEE,
+   finishes the day's BEE target and unlocks the apps. `before` = last date, in days before the exam.
+   The next unit opens when every step of the current one is ticked, or when its last date has passed.
+   Ticks live in S.bee[stepId] = date. */
+const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+const BEE_FOCUS = 45;
+const BEE_UNITS = [
+  { id:'u4', name:'Unit IV · Transformer', short:'Transformer', before:12, steps:[
+    ['v','Watch the one-shot video','', yt('Learn Wise Transformer One Shot BEE')],
+    ['d','EMF equation','Derive it without looking: E = 4.44 f Φm N'],
+    ['l','Losses and efficiency numerical','Full load and ¾ load'],
+    ['m','Maximum efficiency','Condition, and the kVA at which it happens'],
+    ['q','Quiz with Claude: 7/10 or more','Claude tells you when to move on'] ] },
+  { id:'u5', name:'Unit V · Electrical Machines', short:'Machines', before:9, steps:[
+    ['v','Watch the one-shot video','', yt('Pradeep Giri Electric Machines Oneshot')],
+    ['d','DC motor and back EMF','Working, and derive Eb = PΦNZ / 60A'],
+    ['n','Back EMF and speed numerical',''],
+    ['i','Induction motor','Working, slip and rotor frequency numerical'],
+    ['q','Quiz with Claude: 7/10 or more','Claude tells you when to move on'] ] },
+  { id:'u1', name:'Unit I · DC Circuits', short:'DC Circuits', before:6, steps:[
+    ['v','Watch the one-shot video','', yt('Pradeep Giri DC Circuit Oneshot')],
+    ['d','Star–delta conversion','Derive it without looking'],
+    ['k','KVL and mesh numerical',''],
+    ['t','Thevenin or superposition numerical',''],
+    ['q','Quiz with Claude: 7/10 or more','Claude tells you when to move on'] ] },
+  { id:'u3', name:'Unit III · Magnetic Circuits (theory)', short:'Magnetic theory', before:5, steps:[
+    ['f','Faraday\'s laws and Fleming\'s rules','Write each from memory'],
+    ['m','Self and mutual inductance','Definitions and formulas'],
+    ['q','Quiz with Claude: 7/10 or more','Claude tells you when to move on'] ] },
+  { id:'pp', name:'Past papers', short:'Past papers', before:2, steps:[
+    ['1','Past paper 1','Timed, then check'], ['2','Past paper 2','Timed, then check'], ['3','Past paper 3','Timed, then check'] ] },
+  { id:'rv', name:'Light revision', short:'Light revision', before:1, steps:[
+    ['r','Formulas and derivations once','No new topics. Sleep early.'] ] },
+];
+const beePhase = d => d >= set().startDate && d <= set().beeExam;
+const beeStart = () => { const s = addDays(set().beeExam, -14); return s > set().startDate ? s : set().startDate; };
+const beeLast = u => addDays(set().beeExam, -u.before);
+const beeTick = (u, st) => (S.bee || {})[u.id + '.' + st[0]] || '';
+const beeLeft = u => u.steps.filter(x => !beeTick(u, x)).length;
+function beeCurrent(d) { return BEE_UNITS.find(u => beeLeft(u) && beeLast(u) >= d) || BEE_UNITS.find(u => beeLeft(u)) || null; }
+const beePlanned = d => BEE_UNITS.find(u => beeLast(u) >= d) || BEE_UNITS[BEE_UNITS.length-1];
+// days before the BEE start date and the exam day itself ask for nothing
+const beeRequired = d => d >= beeStart() && d < set().beeExam;
+function beeDayDone(d) {
+  if (Object.values(S.bee || {}).includes(d)) return true;
+  return (((S.days[d] || {}).bySubject || {}).BEE || 0) >= BEE_FOCUS;
+}
+// keep today's app lock in step with the BEE target
+function beeUnlock() {
+  const t = todayStr(); if (!beePhase(t)) return;
+  const x = day(t), now = new Date(), ok = !beeRequired(t) || beeDayDone(t);
+  if (ok && (!x.unlocked || x.unlocked === 'skip' || (x.unlocked === 'free' && beeRequired(t)))) {
+    if (x.unlocked === 'skip' && !beeRequired(t)) return;
+    x.unlocked = beeRequired(t) || t === set().beeExam ? 'bee' : 'free'; x.checkinAt = pad(now.getHours())+':'+pad(now.getMinutes());
+  } else if (!ok && (x.unlocked === 'bee' || x.unlocked === 'free')) { delete x.unlocked; delete x.checkinAt; }
+}
+function toggleBee(id) {
+  S.bee = S.bee || {};
+  if (S.bee[id]) delete S.bee[id]; else S.bee[id] = todayStr();
+  const was = (S.days[todayStr()] || {}).unlocked; beeUnlock();
+  const now = (S.days[todayStr()] || {}).unlocked, u = BEE_UNITS.find(u => id.startsWith(u.id + '.'));
+  save(true); render(); laptopSync();
+  if (S.bee[id] && !beeLeft(u)) toast(`${u.short} finished`); else if (now === 'bee' && was !== 'bee') toast('BEE done for today. Apps unlocked');
+}
+let beeOpen = null;
+function beeCard(full) {
+  const t = todayStr(), cur = beeCurrent(t), left = diffDays(t, set().beeExam), done = beeDayDone(t);
+  const ytBlocked = (set().blocked || []).includes('com.google.android.youtube') && locked();
+  const rows = u => `<div class="group" style="margin-top:14px;background:#0A0A0B">${u.steps.map(x => { const id = u.id + '.' + x[0], ok = beeTick(u, x);
+    return `<div class="item"><button class="ic ${ok?'done':''}" aria-label="${ok?'Untick':'Tick'}" style="border:0;${ok?'':'background:transparent;box-shadow:inset 0 0 0 1.5px var(--s3)'}" onclick="toggleBee('${id}')">${ok?IC.check:''}</button>
+      <div class="tx" onclick="toggleBee('${id}')"><b>${esc(x[1])}</b>${ok ? `<span>Done ${esc(nice(ok))}</span>` : x[2] ? `<span>${esc(x[2])}</span>` : ''}</div>${x[3] && !ok ? `<button class="pill ghost sm" onclick="A && A.openUrl('${x[3]}')">Open</button>` : ''}</div>`; }).join('')}</div>`;
+  let html = `<div class="card"><div class="eyebrow"><span class="sd" style="background:${SUBJ.BEE.color}"></span>BEE backlog · ${left ? left + ' day' + (left > 1 ? 's' : '') + ' left' : 'exam today'}</div>`;
+  if (cur) html += `<h3>${esc(cur.name)}</h3><div class="w">${t < beeStart() ? 'Starts ' + esc(nice(beeStart())) + '. ' : ''}${beeLast(cur) < t ? 'Left over. Finish what you can.' : 'Finish by ' + esc(nice(beeLast(cur))) + '.'}</div>${rows(cur)}
+    ${ytBlocked && cur.steps.some(x => x[3] && !beeTick(cur, x)) ? `<div class="w" style="margin-top:10px">YouTube is on your blocked list. Watch on the laptop, or remove it in Settings.</div>` : ''}`;
+  else html += `<h3>All BEE steps done</h3><div class="w">Keep revising formulas until the exam.</div>`;
+  html += `<div class="w" style="font-size:12.5px;color:var(--dim);margin-top:10px">${!beeRequired(t) ? 'Nothing is required today.' : done ? 'Today\'s BEE target is done.' : `Tick one step, or do ${BEE_FOCUS} min of BEE in the timer, to finish today and unlock your apps.`}</div></div>`;
+  if (!full) return html;
+  html += `<div class="label">BEE units</div><div class="group">${BEE_UNITS.filter(u => u !== cur).map(u => { const l = beeLeft(u), late = l && beeLast(u) < t, open = beeOpen === u.id;
+    return `<button class="item" onclick="beeOpen=beeOpen==='${u.id}'?null:'${u.id}'; render()"><div class="ic ${l?'':'done'}">${l ? '' : IC.check}</div><div class="tx"><b>${esc(u.name)}</b>
+      <span>${l ? `${late ? 'Weak part to fix' : 'Next'} · ${u.steps.length - l}/${u.steps.length} steps · by ${esc(nice(beeLast(u)))}` : 'Finished'}</span></div>${IC.chev}</button>${open ? `<div style="padding:0 12px 12px">${rows(u)}</div>` : ''}`; }).join('')}</div>`;
+  return html;
+}
+
 /* ---------------- habits ---------------- */
 const lectureTotal = d => { const x = S.days[d] || {}; return (x.lectureMin||0) + (x.lectureLaptop||0); };
-// exam weeks (last 3 days before BEE, end-sem prep and exams): past papers in the focus timer count too
-function examWeek(d) { const st = set(), b = diffDays(d, st.beeExam); return (b >= 0 && b <= 3) || (d >= st.prepStart && d <= st.examEnd); }
+// exam weeks (the whole BEE phase, end-sem prep and exams): past papers in the focus timer count too
+function examWeek(d) { const st = set(); return beePhase(d) || (d >= st.prepStart && d <= st.examEnd); }
 const studyTarget = d => lectureTotal(d) + (examWeek(d) ? ((S.days[d] || {}).focusMin || 0) : 0);
 function lectureDone(d) { const x = S.days[d] || {}; return !!x.lectureManual || studyTarget(d) >= set().targetMin; }
 function revisionState(d) {
@@ -425,7 +519,9 @@ function revInfo(d) {
 }
 function habits(d) {
   const x = S.days[d] || {}, r = revInfo(d);
-  const h = { lecture: lectureDone(d), notes: !!x.unlocked && x.unlocked !== 'skip' };
+  const h = { lecture: lectureDone(d) };
+  if (!beePhase(d)) h.notes = !!x.unlocked && x.unlocked !== 'skip';
+  else if (beeRequired(d)) h.bee = beeDayDone(d);
   if (r.applies) h.revision = r.done;
   h.maths = !!x.maths;
   return h;
@@ -434,7 +530,7 @@ const score = d => Object.values(habits(d)).filter(Boolean).length;
 const total = d => Object.keys(habits(d)).length;
 function streak() {
   let n = 0, d = todayStr();
-  const ok = d => { const x = S.days[d]; return x && x.unlocked && x.unlocked !== 'skip'; };
+  const ok = d => { const x = S.days[d]; return x && x.unlocked && x.unlocked !== 'skip' && x.unlocked !== 'free'; };
   if (!ok(d)) d = addDays(d,-1);
   while (d >= set().startDate && ok(d)) { n++; d = addDays(d,-1); }
   return n;
@@ -609,6 +705,7 @@ function pullPhone() {
       x.bySubject = x.bySubject || {}; x.bySubject[k] = (x.bySubject[k]||0) + p.min;
     }
   } catch(e) {}
+  beeUnlock();
   save();
 }
 
@@ -700,7 +797,8 @@ function renderToday() {
   const p = planOf(t), sub = p.key ? SUBJ[p.key] : null;
   const blocks = (S.cal && S.cal[t]) || [];
   const nowM = new Date().getHours()*60 + new Date().getMinutes(), mins = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
-  html += `<div class="card"><div class="eyebrow">${sub ? `<span class="sd" style="background:${sub.color}"></span>` : ''}Today's plan${p.ai ? ' · by Claude' : ''}</div>
+  if (beePhase(t)) html += beeCard();
+  if (!beePhase(t) || blocks.length || p.key !== 'BEE') html += `<div class="card"><div class="eyebrow">${sub ? `<span class="sd" style="background:${sub.color}"></span>` : ''}Today's plan${p.ai ? ' · by Claude' : ''}</div>
     <h3>${esc(p.text)}</h3><div class="w">${esc(p.note)}</div>
     ${blocks.length ? `<div class="group" style="margin-top:14px;background:#0A0A0B">${blocks.map(b => { const done = mins(b.e) <= nowM, live = mins(b.s) <= nowM && !done;
       return `<div class="item" style="min-height:54px;${done?'opacity:.45':''}"><div class="tx"><b>${esc(b.title)}</b>${b.tasks ? `<span>${esc(b.tasks.split('\n').slice(0,2).join(' · '))}</span>` : ''}</div>
@@ -710,9 +808,10 @@ function renderToday() {
   const h = habits(t), r = revInfo(t);
   const tg = [
     ['1', examWeek(t) ? 'Study' : 'Lecture', `${Math.min(studyTarget(t), st.targetMin)}/${st.targetMin} min`, h.lecture, 'learn'],
-    ['2', 'Notes', 'Check in', h.notes, 'learn'],
   ];
-  if (r.applies) tg.push(['3', 'Revise', `${r.due - r.left}/${r.due}`, h.revision, 'notes']);
+  if (h.notes !== undefined) tg.push(['2', 'Notes', 'Check in', h.notes, 'learn']);
+  if (h.bee !== undefined) tg.push(['2', 'BEE', '1 step', h.bee, 'learn']);
+  if (r.applies) tg.push([String(tg.length+1), 'Revise', `${r.due - r.left}/${r.due}`, h.revision, 'notes']);
   tg.push([String(tg.length+1), 'Maths', x.maths ? `${x.maths.score}/10` : 'Do 10', h.maths, 'quiz']);
   html += `<div class="label">Today's targets <span class="num">${score(t)}/${total(t)}</span></div>
     <div style="display:grid;grid-template-columns:repeat(${tg.length},minmax(0,1fr));gap:8px">${tg.map(([n,a,b,ok,go]) =>
@@ -723,12 +822,12 @@ function renderToday() {
   // lock status
   if (t >= st.startDate && st.blockOn) {
     if (x.unlocked) {
-      const how = x.unlocked === 'skip' ? 'Skipped: '+esc(x.skipReason || '') : 'Checked in'+(x.checkinAt ? ' at '+esc(x.checkinAt) : '');
+      const how = x.unlocked === 'free' ? 'BEE starts ' + esc(nice(beeStart())) : x.unlocked === 'bee' ? 'BEE target done' : x.unlocked === 'skip' ? 'Skipped: '+esc(x.skipReason || '') : 'Checked in'+(x.checkinAt ? ' at '+esc(x.checkinAt) : '');
       html += `<div class="group"><div class="item"><div class="ic ${x.unlocked==='skip'?'red':'done'}">${x.unlocked==='skip'?IC.open:IC.check}</div>
         <div class="tx"><b>Apps unlocked for today</b><span>${how}</span></div></div></div>`;
     } else {
       html += `<div class="card redc"><div class="eyebrow"><span class="rdot"></span>${locked() ? 'Blocked apps are locked' : 'Blocking starts at '+esc(st.blockFrom)}</div>
-        <h3>Check in to unlock</h3><div class="w">Finish target 2 (notes check-in) in Learn.${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
+        <h3>${beePhase(t) ? 'Do your BEE step to unlock' : 'Check in to unlock'}</h3><div class="w">${beePhase(t) ? `Tick one BEE step, or do ${BEE_FOCUS} min of BEE in the timer.` : 'Finish target 2 (notes check-in) in Learn.'}${sk ? ' Skipped '+sk+'× this week.' : ''}</div>
         <div class="actions"><button class="pill white grow" onclick="openTab('learn')">Go to Learn</button>
         <button class="pill sm" onclick="openSkip()">Skip</button></div></div>`;
     }
@@ -765,7 +864,9 @@ function suggestions() {
   const lateNight = nowM >= BEDTIME + 30;
 
   // 1. very late: protect sleep, only the check-in matters
-  if (lateNight && !h.notes && x.unlocked !== 'skip')
+  if (lateNight && h.bee === false)
+    add('sleep', 97, 'Go to sleep now', 'It\'s late. Continue BEE tomorrow with a fresh mind.', null);
+  else if (lateNight && h.notes === false && x.unlocked !== 'skip')
     add('sleep', 97, 'Check in and go to sleep', 'It\'s late. Upload today\'s notes, skip the rest. Tomorrow matters more.', 'learn');
   else if (lateNight && allDone)
     add('sleep', 60, 'All done. Sleep now', 'Sleep is when today\'s topics get stored in memory.', null);
@@ -774,7 +875,7 @@ function suggestions() {
   const toExam = diffDays(t, st.beeExam);
   if (toExam >= 0 && toExam <= 7)
     add('exam', toExam <= 3 ? 95 : 84, toExam === 0 ? 'BEE exam today' : `BEE exam in ${toExam} day${toExam > 1 ? 's' : ''}`,
-      toExam === 0 ? 'Quick formula look only. You\'ve prepared for this.' : toExam <= 3 ? 'Past papers and formulas only. No new topics.' : 'Mix past papers into every BEE block this week.', 'today');
+      toExam === 0 ? 'Quick formula look only. You\'ve prepared for this.' : toExam <= 3 ? 'Past papers and formulas only. No new topics.' : 'Finish the current unit, then start past papers.', 'today');
 
   // 2b. end-sem exams
   const toEnd = diffDays(t, st.examStart);
@@ -807,15 +908,19 @@ function suggestions() {
   }
 
   // 5. lecture: are you on track to finish before bedtime?
-  if (!h.lecture && !lateNight && toExam !== 0) {
+  if (!h.lecture && !lateNight && toExam !== 0 && !(beePhase(t) && !beeRequired(t))) {
     const left = Math.max(0, st.targetMin - studyTarget(t)), ew = examWeek(t);
     const latest = BEDTIME - left - 45;                 // 45 min for notes + check-in
-    if (nowM >= latest) add('lecture', 82, ew ? 'Start a past-paper focus block now' : 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
+    if (nowM >= latest) add('lecture', 82, ew ? (beePhase(t) ? 'Start a BEE focus block now' : 'Start a past-paper focus block now') : 'Start the lecture now', `You need ${fmtM(left)} more. Starting now still gets you to sleep by 10.`, 'learn');
     else if (nowM >= latest - 120) add('lecture', 66, `${fmtM(left)} of ${ew ? 'study (lecture or focus timer)' : 'lecture'} left today`, `Start by ${clock(latest)} to finish before 10 pm.`, 'learn');
   }
 
   // 6. check-in in the evening (unlocks apps, keeps streak)
-  if (!h.notes && x.unlocked !== 'skip' && !lateNight && nowM >= 19 * 60) {
+  if (h.bee === false && !lateNight && nowM >= 18 * 60) {
+    const u = beeCurrent(t);
+    add('checkin', 90, u ? `BEE tonight: ${u.short}` : 'Revise BEE tonight', u ? `Next step: ${u.steps.find(q => !beeTick(u, q))[1]}.` : 'Go through formulas and derivations once.', 'learn');
+  }
+  if (h.notes === false && x.unlocked !== 'skip' && !lateNight && nowM >= 19 * 60) {
     const s = streak();
     add('checkin', 90, s ? `Keep your ${s}-day streak` : 'Check in tonight', 'Upload today\'s notes photos to unlock your apps.', 'learn');
   }
@@ -844,7 +949,7 @@ function suggestions() {
 
   // 8. missed days this week
   let missed = 0;
-  for (let i = 1; i <= 6; i++) { const d = addDays(t, -i); if (d < st.startDate) break; const xx = S.days[d] || {}; if (!xx.unlocked || xx.unlocked === 'skip') missed++; }
+  for (let i = 1; i <= 6; i++) { const d = addDays(t, -i); if (d < st.startDate || (beePhase(d) && !beeRequired(d) && d < st.beeExam)) break; const xx = S.days[d] || {}; if (!xx.unlocked || xx.unlocked === 'skip') missed++; }
   if (missed >= 2 && !lateNight) add('catchup', 72, `You missed ${missed} days this week`, 'Add one 1-hour catch-up block today. Re-plan the week on the study page if it keeps slipping.', 'today');
 
   // 9. review day from the plan
@@ -1004,6 +1109,8 @@ const TOOLS = [{ functionDeclarations: [
       code:{ type:'STRING' }, name:{ type:'STRING' }, room:{ type:'STRING' }, teacher:{ type:'STRING' }, practical:{ type:'BOOLEAN' } }, required:['day','start','end','code','name'] } },
   { name:'remove_lecture', description:'Remove a weekly college lecture from the timetable.',
     parameters:{ type:'OBJECT', properties:{ day:{ type:'STRING', enum:DAYNAMES }, start:{ type:'STRING', description:'HH:MM start time' } }, required:['day','start'] } },
+  { name:'mark_bee_step', description:'Tick or untick one step of the BEE backlog plan. Use a step id from the BEE plan list.',
+    parameters:{ type:'OBJECT', properties:{ id:{ type:'STRING', description:'e.g. u4.d' }, done:{ type:'BOOLEAN' } }, required:['id','done'] } },
   { name:'mark_lecture_on_laptop', description:'Count today\'s lecture as done because it was watched on the laptop.',
     parameters:{ type:'OBJECT', properties:{ done:{ type:'BOOLEAN' } }, required:['done'] } },
 ]}];
@@ -1034,7 +1141,7 @@ Breaks: lunch 12:00-12:45, tea 14:45-15:00. Saturday afternoon is tech visits / 
 Today's lectures: ${(() => { const l = lecturesOn(t); if (!inTerm(t)) return 'none (not a lecture period)'; if (!l.length) return (S.days[t]||{}).noCollege ? 'none (marked no college)' : 'none'; return l.map(x => `${x.s}-${x.e} ${x.code} in ${x.room || '?'}: ${ATT_LABEL[attOf(t, x.s)] || 'not marked'}`).join('; '); })()}
 Overall attendance: ${(() => { const a = attStats(); return a.pct === null ? 'nothing marked yet' : `${a.pct}% (${a.y} attended of ${a.held}; ${a.open} past lectures not marked)`; })()}
 For "which lecture is at 11" or "which room": use today's weekday unless the user names a day; a lecture covers start <= time < end; answer with the subject, its time and the room. If the time is in a break or has no lecture, say so and give the next one.
-Next 7 days:\n${week}
+${beePhase(t) ? 'BEE plan (notes check-in is off until the BEE exam):\n' + BEE_UNITS.map(u => `${u.name}, by ${beeLast(u)}: ` + u.steps.map(x => `${u.id}.${x[0]} ${x[1]} [${beeTick(u,x) ? 'done' : 'open'}]`).join('; ')).join('\n') + '\n' : ''}Next 7 days:\n${week}
 Deadlines:\n${dls}`;
 }
 
@@ -1120,6 +1227,10 @@ function runTool(name, a) {
       const tt = JSON.parse(JSON.stringify(collegeTT())), before = (tt[dw] || []).length;
       tt[dw] = (tt[dw] || []).filter(l => l[0] !== a.start); if (tt[dw].length === before) return 'No lecture at that time';
       st.collegeTT = tt; return `Removed ${a.day} ${a.start} lecture`; }
+    case 'mark_bee_step': {
+      const u = BEE_UNITS.find(u => u.steps.some(x => u.id + '.' + x[0] === a.id)); if (!u) return 'No such BEE step';
+      S.bee = S.bee || {}; if (a.done) S.bee[a.id] = S.bee[a.id] || todayStr(); else delete S.bee[a.id]; beeUnlock();
+      return `BEE ${u.short}: ${u.steps.find(x => u.id + '.' + x[0] === a.id)[1]} ${a.done ? 'done' : 'not done'}`; }
     case 'mark_lecture_on_laptop':
       day(todayStr()).lectureManual = !!a.done; return a.done ? 'Lecture counted as done (laptop)' : 'Laptop mark removed';
   }
@@ -1159,7 +1270,7 @@ CYB Cyber Security & Laws (171405A)
 BACKLOG / SEM III (needed if rechecking fails — April 2027 exam):
 M3 Engineering Maths III (170304A): U1 LDE with constant coefficients (CF, PI shortcut methods). U2 Laplace & inverse Laplace with theorems, solving LDEs; Z-transform, ROC, properties, inverse, difference equations. U3 gradient, divergence, curl, solenoidal, irrotational, scalar potential; line & surface integrals, Gauss & Stokes (no proof); Newton forward/backward & Lagrange interpolation; determinant, matrix inverse, Gauss elimination, Gauss–Jordan, Gauss–Jacobi, Gauss–Seidel. U4 Probability, random variables, binomial, Poisson, normal. U5 Hypothesis testing, errors, level of significance, chi-square goodness of fit, t-test for single mean.
 MoS Mechanics of Structures (105302): U1 Hooke's law, stress–strain diagrams, axial stress, linear/lateral/shear/volumetric strain, elastic constants, temperature stresses, composite bars. U2 SFD & BMD for determinate beams (point, UDL, UVL, couples), relations between load, SF & BM, BM & load from SFD. U3 Shear stress formula & distribution, max/avg for rectangle & circle; pure bending, flexure formula, moment of resistance; principal stresses & planes, oblique plane, max shear. U4 Euler buckling, effective length, Rankine formula, limits of Euler; eccentric loading, uni/bi-axial bending, core (kern) of rectangle & circle. U5 Slope & deflection by Macaulay & strain energy, Castigliano's first theorem, truss joint displacement by unit load; torsion formula for solid shafts.
-BEE Basic Electrical Engg (1st year backlog, exam 7 Jan 2027): exact syllabus not given to the app yet — keep to standard first-year BEE (DC circuits, Kirchhoff, network theorems, AC fundamentals, single-phase & three-phase circuits, transformers, machines basics) at first-year depth.
+BEE Basic Electrical Engg (1st year backlog, exam 7 Jan 2027): U1 DC circuits: KVL/KCL, mesh, superposition, Thevenin, star–delta, source conversion. U2 AC circuits (optional, only if time is left). U3 Magnetic circuits: MMF, reluctance, Faraday, Fleming, self & mutual inductance. U4 Transformer: principle, EMF equation, losses, efficiency, regulation. U5 Electrical machines: DC motor, back EMF, three-phase induction motor, slip. First-year depth.
 GATE CE (when the user says GATE or asks about MATH/GATE subjects): official GATE Civil syllabus — engineering maths; structural engg (mechanics, structural analysis, concrete, steel); geotechnical (soil mechanics incl. consolidation, foundations); water resources (fluid mechanics, hydraulics, hydrology, irrigation); environmental; transportation; geomatics.`;
 const MODELS = { fast:['gemini-flash-lite-latest','gemini-2.5-flash-lite'], smart:['gemini-flash-latest','gemini-2.5-flash'] };
 const DOUBT_STRONG = /\b(explain|derive|derivation|prove|solve|calculate|compute|formula|doubt|numerical|integrate|integral|differentiate|derivative|matrix|eigen\w*|probability|moment of|bending|stress|strain|shear|deflection|beam|truss|column|soil|permeability|consolidation|bearing capacity|traverse|levelling|ohm'?s?|kirchhoff|thevenin|norton|voltage|resistance|theorem)\b|\d\s*[-+*\/x×^=÷]\s*\d|\d\s*(kn|mm|cm|km|kg|kpa|mpa|gpa|ohm|°)\b|√|∫/i;
@@ -1424,16 +1535,21 @@ function renderLearn() {
   let html = `<div class="modepill"><button class="${st.offline?'':'on'}" onclick="set().offline=false; save(); render()">${IC.spark.replace('class="i"','class="i" style="width:15px;height:15px;display:inline;vertical-align:-3px"')} AI notes</button>
     <button class="${st.offline?'on':''}" onclick="set().offline=true; save(); render()">Offline mode</button></div>`;
   // step 1
-  html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.lecture?'done':''}">${h.lecture?'✓':'1'}</span>Watch today's lecture</div>
+  html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.lecture?'done':''}">${h.lecture?'✓':'1'}</span>${beePhase(t) ? 'Study time' : 'Watch today\'s lecture'}</div>
     <h3 class="num">${x.lectureManual ? 'Watched on laptop' : `${lm} / ${st.targetMin} min`}</h3>
-    ${examWeek(t) ? `<div class="w">Exam week: focus-timer time on past papers counts too.</div>` : ''}
+    ${examWeek(t) ? `<div class="w">${beePhase(t) ? 'BEE time in the focus timer counts here.' : 'Exam week: focus-timer time on past papers counts too.'}</div>` : ''}
     ${x.lectureLaptop ? `<div class="w">Phone ${x.lectureMin||0} min + laptop ${x.lectureLaptop} min</div>` : ''}
     ${h.lecture ? '' : `<div class="bar"><div style="width:${Math.min(100, lm/st.targetMin*100)}%"></div></div>`}
     <div class="group" style="margin-top:14px;background:#0A0A0B">
       <button class="item" onclick="A && A.openApp(set().lectureApp)"><div class="tx"><b>Open ${esc(st.lectureLabel)}</b><span>Time there counts automatically</span></div>${IC.chev}</button>
       ${st.offline ? '' : `<button class="item" onclick="openStudy('learn')"><div class="tx"><b>Before the lecture</b><span>5 questions to keep in mind (study page)</span></div>${IC.chev}</button>`}
     </div></div>`;
-  // step 2
+  // step 2 (BEE phase: BEE steps instead of notes)
+  if (beePhase(t)) {
+    html = html.replace(/^<div class="modepill">[\s\S]*?<\/div>/, '') + beeCard(true);
+    if (h.bee === false && locked()) html += `<button class="pill ghost" style="color:var(--red)" onclick="openSkip()">Can't study today? Skip with a reason</button>`;
+    $('#v-learn').innerHTML = html; return;
+  }
   html += `<div class="card"><div class="eyebrow"><span class="stepno ${h.notes?'done':''}">${h.notes?'✓':'2'}</span>Check in today's notes</div>`;
   if (h.notes) {
     const ns = S.status && S.status[t] && S.status[t].notes;
@@ -1568,9 +1684,11 @@ function showBlock(app, reason, pkg) {
   $('#blockTitle').textContent = (app || 'This app') + ' is locked';
   $('#blockLead').innerHTML = reason === 'bed' ? `Bedtime lock until ${esc(st.bedTo)}. Sleep is when today's topics get stored. See you in the morning.`
     : reason === 'limit' ? `You've used today's limit for ${esc(app || 'this app')}. It unlocks tomorrow.`
-    : `Finish today's check-in first. Today: <b style="color:#fff">${esc(p.text)}</b>.` + (sk ? `<br>You've skipped ${sk}× this week.` : '');
+    : `${beePhase(todayStr()) ? `Tick one BEE step, or do ${BEE_FOCUS} min of BEE in the timer.` : 'Finish today\'s check-in first.'} Today: <b style="color:#fff">${esc(p.text)}</b>.` + (sk ? `<br>You've skipped ${sk}× this week.` : '');
   document.querySelectorAll('#block .pill:not(.ghost)').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
   document.querySelectorAll('#block .actions').forEach(b => b.style.display = reason === 'checkin' ? '' : 'none');
+  $('#blockGo').textContent = beePhase(todayStr()) ? 'Go to BEE' : 'Check in now';
+  if (beePhase(todayStr())) $('#blockCode').style.display = 'none'; else $('#blockCode').style.display = '';
   const cb = $('#chuteBtn'), left = chutesLeft();
   cb.style.display = reason !== 'checkin' && pkg ? '' : 'none';
   cb.textContent = left ? `🪂 Use a parachute (${left} left this week)` : '🪂 No parachutes left this week';
@@ -1606,7 +1724,7 @@ function renderPlan(target) {
   // phases
   const ph = (() => { const d = todayStr(); return d < st.beeExam ? 'College + BEE backlog until ' + nice(st.beeExam) : d < st.prepStart ? 'Sem IV + GATE until ' + nice(addDays(st.prepStart,-1)) : d < st.examStart ? 'End-sem prep until ' + nice(addDays(st.examStart,-1)) : d <= st.examEnd ? 'End-sem exams' : 'Break: GATE catch-up'; })();
   html += `<div class="w" style="color:var(--muted);font-size:13px;padding:2px 4px">Now: ${esc(ph)}</div>
-  <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:4px 10px">Dots show the 4 daily targets: lecture, notes, revision, maths. A day turns green when all 4 are done. Claude's weekly plan (✦) comes from your Google Calendar.</div>`;
+  <div class="note" style="color:var(--dim);font-size:12.5px;text-align:center;padding:4px 10px">Dots show the day's targets: study, ${beePhase(todayStr()) ? 'BEE step' : 'notes'}, revision (if due), maths. A day turns green when all are done. Claude's weekly plan (✦) comes from your Google Calendar.</div>`;
   $(target || '#trkBody').innerHTML = html;
 }
 function moveMonth(n) { const [y,m] = calMonth.split('-').map(Number); const d = new Date(y, m-1+n, 1); calMonth = ymd(d).slice(0,7); render(); }
@@ -1621,7 +1739,7 @@ function daySheet(d) {
     <div class="card"><div class="eyebrow">${p.key ? `<span class="sd" style="background:${SUBJ[p.key].color}"></span>` : ''}Plan${p.ai?' · by Claude':''}</div><h3>${esc(p.text)}</h3><div class="w">${esc(p.note)}</div></div>
     ${(S.cal && S.cal[d] || []).length ? `<div class="group">${S.cal[d].map(b => `<div class="item"><div class="tx"><b>${esc(b.title)}</b>${b.tasks?`<span>${esc(b.tasks)}</span>`:''}</div><span class="end num">${esc(b.s)}–${esc(b.e)}</span></div>`).join('')}</div>` : ''}
     ${d <= t && d >= set().startDate ? `<div class="group">
-      ${[['Lecture',h.lecture,x.lectureManual?'On laptop':(x.lectureMin||0)+' min'],['Notes check-in',h.notes,x.unlocked==='skip'?'Skipped':(x.checkinAt||'')],
+      ${[['Lecture',h.lecture,x.lectureManual?'On laptop':(x.lectureMin||0)+' min'],...(h.notes === undefined ? [] : [['Notes check-in',h.notes,x.unlocked==='skip'?'Skipped':(x.checkinAt||'')]]), ...(h.bee === undefined ? [] : [['BEE step',h.bee,x.unlocked==='skip'?'Skipped':'']]),
         ...(h.revision === undefined ? [] : [['Revision',h.revision,'']]),['Maths practice',h.maths,x.maths?x.maths.score+'/'+x.maths.total:'']]
         .map(([a,ok,e]) => `<div class="item"><div class="ic ${ok?'done':''}">${ok?IC.check:''}</div><div class="tx"><b>${a}</b></div><span class="end">${esc(e)}</span></div>`).join('')}
     </div>` : ''}
