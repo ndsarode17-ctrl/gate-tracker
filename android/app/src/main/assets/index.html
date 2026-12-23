@@ -1320,7 +1320,7 @@ function callLocal(text, onChunk) {
    2. fixCall: dates, times and numbers in an AI change are checked against the user's own words.
    3. checkAnswer: an offline answer with a number, room or name that is not in the app data is not shown. */
 const DAY_RE = /\b(sun|mon|tues|wednes|thurs|fri|satur)day\b/i, MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
-const SUBJ_WORDS = { SA:/structural analysis|structures?\b|\bsa\b/i, SUR:/survey|geomatics|\bsur\b/i, GTE:/geo ?tech|\bgte\b|\bsoil/i, ES:/environment|\bes\b|\bevs\b/i, BE:/economics|\bbe\b(?! )|\bbe (lecture|class)/i, AI:/artificial intelligence|\bai\b/i, ICS:/cyber|\bics\b/i, STCE:/software tech|\bstce\b/i, FL:/foreign language|\bfl\b/i };
+const SUBJ_WORDS = { SA:/structural analysis|structures?\b|\bsa\b/i, SUR:/survey|geomatics|\bsur\b/i, GTE:/geo ?tech|\bgte\b|\bsoil/i, ES:/environment|\bes\b|\bevs\b/i, BE:/economics|\bbe (lecture|class|attendance|practical)/i, AI:/artificial intelligence|\bai\b/i, ICS:/cyber|\bics\b/i, STCE:/software tech|\bstce\b/i, FL:/foreign language|\bfl\b/i };
 const DATE_WORDS = new RegExp('\\b(today|tonight|tomorrow|yesterday)\\b|' + DAY_RE.source + '|\\b\\d{1,2}(st|nd|rd|th)?\\s*(of )?' + MON_RE + '\\b|\\b' + MON_RE + '\\s*\\d{1,2}\\b', 'gi');
 const TIME_WORDS = /\b\d{1,2}([:.]\d{2})?\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d{2}\b/gi;
 function dateIn(text) {   // the one date the user named, or ''
@@ -1453,6 +1453,9 @@ const NOTES = [
   ['moment distribution', 'Steps: lock all joints and find the fixed end moments. Release one joint at a time and share its unbalanced moment by the distribution factors. Carry over half to the far fixed end. Repeat until the carry-overs are very small, then add up.', 'lock, release, distribute, carry over'],
   ['slope.?deflection', 'The member end moments are written in terms of joint rotations and deflections. Then use joint equilibrium (and shear equations if there is sway) to find the unknowns, and put them back to get the moments.', 'unknown rotations, joint equilibrium, end moments'],
   ['indeterminacy|indeterminate', 'Static indeterminacy is the number of extra unknown forces beyond the equilibrium equations. Kinematic indeterminacy is the number of independent joint displacements (degrees of freedom).', 'extra forces, free displacements, equilibrium'],
+  ['shear.?force.*bending moment.*(max|zero)|bending moment.*max.*shear|why.*shear force.*zero', 'Shear force is the slope of the bending moment diagram (V = dM/dx). At a maximum the slope of a curve is zero, so where bending moment is maximum, shear force is zero or changes sign.', 'slope of BMD, zero slope, sign change'],
+  ['shear.?force', 'Shear force at a section of a beam is the algebraic sum of all the vertical (transverse) forces on one side of that section, left or right. It tends to slide one part of the beam past the other.', 'algebraic sum, one side of section, sliding'],
+  ['bending.?moment', 'Bending moment at a section of a beam is the algebraic sum of the moments, about that section, of all the forces on one side of it. It tends to bend the beam: sagging is usually positive, hogging negative.', 'algebraic sum of moments, sagging, hogging'],
   ['plastic hinge', 'A plastic hinge forms when the whole cross-section has yielded. The section then rotates freely while carrying a constant moment, the plastic moment Mp. When enough hinges form, the structure becomes a mechanism and collapses.', 'fully yielded, constant Mp, mechanism'],
 ];
 function noteFor(q) {
@@ -1479,6 +1482,39 @@ function checkAnswer(said, text) {
   if (rooms.some(r => !low.includes(r.toLowerCase())) || names.some(n => !low.includes(n.split(' ').pop().toLowerCase()))) return false;
   return (ans.match(/\d+/g) || []).map(Number).every(n => have.has(n));
 }
+// attendance maths by code: now, "how long till 90%", "how many can I miss", "if I miss tomorrow"
+function attendanceAnswer(q, subj) {
+  const t = todayStr(), st = set(), nowM = new Date().getHours()*60 + new Date().getMinutes(), ok = l => !subj || l.code === subj;
+  let y = 0, held = 0, open = 0, name = '';
+  for (let d = st.semStart; d <= t; d = addDays(d, 1)) for (const l of lecturesOn(d).filter(ok)) { name = l.name; const v = attOf(d, l.s);
+    if (v === 'y') { y++; held++; } else if (v === 'n') held++; else if (!v && (d < t || toMin(l.e) <= nowM)) open++; }
+  const what = subj ? `${name || subj} attendance` : 'attendance', pc = (a, b) => Math.round(1000 * a / b) / 10 + '%', les = n => `${n} lecture${n === 1 ? '' : 's'}`;
+  const note = open ? ` ${les(open)} not marked yet, so mark ${open === 1 ? 'it' : 'them'} for a correct figure.` : '';
+  if (!held) return `No ${subj ? 'lectures of this subject' : 'lectures'} are marked yet, so there is no attendance figure.`;
+  const now = `Your ${what} is **${Math.round(100 * y / held)}%** (${y} of ${held} marked lectures).`;
+  const next = [];   // lectures still to come this term
+  for (let d = t; d < st.prepStart; d = addDays(d, 1)) for (const l of lecturesOn(d).filter(ok)) if (!attOf(d, l.s) && (d > t || toMin(l.e) > nowM)) next.push(d);
+  const m = q.match(/(\d{1,3}(?:\.\d+)?)\s*(?:%|percent|per cent)/), p = m ? +m[1] : 75;
+  if (/\bif\b/.test(q)) {
+    const miss = /\b(miss|bunk|skip|absent|don'?t (go|attend))/.test(q), d = dateIn(q), c = q.match(/\b(\d{1,3})\s*(more |next )?(lecture|class)/), n = c ? +c[1] : d ? next.filter(x => x === d).length : 0;
+    if (!n || (!miss && !/\battend|\bgo\b/.test(q))) return '';
+    return `${now} If you ${miss ? 'miss' : 'attend'} ${les(n)}${d && !c ? ' on ' + nice(d) : ''}, it becomes **${pc(y + (miss ? 0 : n), held + n)}**.${note}`;
+  }
+  if (/\b(miss|bunk|skip|leave)\b/.test(q)) {
+    const n = Math.max(0, Math.floor(y * 100 / p - held + 1e-9));
+    return y * 100 < p * held ? `${now} That is already below ${p}%, so you can't miss any right now.${note}` : `${now} You can miss **${les(n)}** in a row and stay at ${p}% or more.${note}`;
+  }
+  if (m || /\b(need|reach|till|until|how long|how many days|get to|recover|improve)\b/.test(q)) {
+    if (p > 100) return '';
+    if (y * 100 >= p * held) return `${now} You are already at or above ${p}%.${note}`;
+    if (p === 100) return `${now} 100% is not possible any more, because you have missed ${les(held - y)}.${note}`;
+    const n = Math.ceil((p * held - 100 * y) / (100 - p) - 1e-9);
+    if (n > next.length) return `${now} ${p}% needs ${les(n)} in a row, but only ${next.length} are left before end-sem prep. The best you can reach is **${pc(y + next.length, held + next.length)}**.${note}`;
+    return `${now} To reach **${p}%** you must attend the next **${les(n)}** without missing any. By your timetable that is around **${nice(next[n-1])}**. Holidays or cancelled lectures make it later.${note}`;
+  }
+  // anything more than "what is my attendance" is not answered with half an answer
+  return /\b(why|compare|which|last|yesterday|week|month|when|who|lowest|highest|each)\b/.test(q) ? '' : now + note;
+}
 function factAnswer(text) {
   const q = text.toLowerCase().replace(/[?!.]+$/, '').trim(), t = todayStr(), now = new Date(), nowM = now.getHours()*60 + now.getMinutes();
   if (isDoubt(text) && !/\b(lecture|class|room|cce|exam|practical|teach\w*|days)\b/.test(q)) return '';
@@ -1486,7 +1522,7 @@ function factAnswer(text) {
   const say = l => `**${l.name}${l.prac ? ' practical' : ''}**, ${clock12(l.s)}–${clock12(l.e)}${l.room ? ', room ' + l.room : ''}${l.teacher ? ', ' + l.teacher : ''}`;
   const subj = Object.keys(SUBJ_WORDS).find(k => SUBJ_WORDS[k].test(q)), upcoming = f => { for (let i = 0; i < 15; i++) { const d = addDays(t, i), l = lecturesOn(d).find(l => (i || toMin(l.e) > nowM) && f(l, i)); if (l) return [d, l]; } return null; };
   const when = d => d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d), days = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
-  if (/\battendance\b/.test(q)) { const a = attStats(); return a.pct === null ? 'No lectures are marked yet, so there is no attendance figure.' : `Your attendance is **${a.pct}%** (${a.y} of ${a.held} marked lectures).${a.open ? ` ${a.open} past lectures are not marked.` : ''}`; }
+  if (/\battendance\b|\bbunk/.test(q)) return attendanceAnswer(q, subj);
   if (/\b(cce|test|exam)s?\b/.test(q) && /\b(when|next|how many|days|dates?|which|upcoming|left|all)\b/.test(q)) {
     if (/\bbee\b|backlog/.test(q)) return `The BEE exam is on **${nice(set().beeExam)}**, ${days(diffDays(t, set().beeExam))}.`;
     if (/end.?sem/.test(q)) return `End-sem exams are from **${nice(set().examStart)}** to **${nice(set().examEnd)}**.`;
