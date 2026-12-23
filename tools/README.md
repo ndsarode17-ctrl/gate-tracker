@@ -30,3 +30,11 @@ Usage.minutesByApp counts only while the screen is on AND unlocked (SCREEN_*/KEY
 
 ## BEE unit-by-unit plan (23 Dec 2026)
 Until beeExam (beePhase) the notes check-in is off: habits() has `bee` instead of `notes`. BEE_UNITS in index.html holds units, steps and last dates (days before exam, so moving beeExam moves them). Ticks in S.bee[stepId]=date. One tick or 45 min BEE in the focus timer sets day.unlocked='bee' (beeUnlock); 'free' = nothing required (before beeStart). Current unit = first unfinished one whose last date has not passed. Old open BEE deadlines/overrides were moved once to S.oldBee. Notes check-in returns by itself the day after the exam. Assistant tool: mark_bee_step.
+
+## Offline AI + waiting questions + Surveying CCE (23 Dec 2026)
+- Model: gemma-4-E2B-it.litertlm (2.59 GB, pinned commit in OfflineAi.kt), DownloadManager into externalFiles/models. LocalLlm.kt (no Android code) runs it with LiteRT-LM 0.21.0; AiService is a separate ":ai" process (GPU first, CPU if that fails, quits 3 min after the last question). Same answer shape as Gemini, so askAssistant() shares the code.
+- Order when offline: factAnswer (code, from app data) → noteFor (NOTES, checked) → numericals refused and queued → small AI. fixCall/extraCalls correct its dates, times, names against the user's words; checkAnswer hides answers with numbers/rooms/names not in the data; theoryAnswer removes its formulas and adds FORMULAS. Tested Dec 2026: it invents formulas and gets numericals wrong, so keep these guards.
+- S.askQueue = questions waiting for internet (flushQueue on reconnect/resume); S.askLog = their answers.
+- tools/aitest: runs LocalLlm.kt on a computer with litertlm-jvm (Java 25, gradle 9.2; copy LocalLlm.kt to gen/ and the model to model.litertlm). Use a temporary branch so no release is published.
+- Build: AGP 8.13, Gradle 8.13, Kotlin 2.2.21, arm64 only.
+- Surveying CCE Division B dates are added once (S.cceSur).

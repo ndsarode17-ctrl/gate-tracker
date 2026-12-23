@@ -55,11 +55,32 @@ class MainActivity : Activity() {
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
         handle(intent, first = true)
+        try { getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(netWatch) } catch (e: Exception) {}
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    // ---- offline AI, and telling the screen when the internet comes back
+    private fun js(s: String) = runOnUiThread { web.evaluateJavascript(s, null) }
+    private val offline by lazy { OfflineAi(applicationContext,
+        { id, t -> js("window.onGeminiChunk && onGeminiChunk(" + JSONObject.quote(id) + "," + JSONObject.quote(t) + ")") },
+        { id, code, out -> js("window.onGemini && onGemini(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(out) + ")") }) }
+    private val netWatch = object : android.net.ConnectivityManager.NetworkCallback() {
+        private var was = false
+        override fun onCapabilitiesChanged(n: android.net.Network, k: android.net.NetworkCapabilities) {
+            val ok = k.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            if (ok && !was) js("window.onBackOnline && onBackOnline()")
+            was = ok
+        }
+        override fun onLost(n: android.net.Network) { was = false }
+    }
+    override fun onDestroy() {
+        try { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(netWatch) } catch (e: Exception) {}
+        offline.stop()
+        super.onDestroy()
     }
 
     private var pendingOpen: String? = null
@@ -154,6 +175,14 @@ class MainActivity : Activity() {
                 .forEach { out.put(JSONObject().put("pkg", it.first).put("label", it.second)) }
             return out.toString()
         }
+
+        // offline AI
+        @JavascriptInterface fun online(): Boolean = OfflineAi.online(c)
+        @JavascriptInterface fun localStatus(): String = offline.status()
+        @JavascriptInterface fun localDownload(mobileData: Boolean): String = offline.download(mobileData)
+        @JavascriptInterface fun localRemove() { runOnUiThread { offline.remove() } }
+        @JavascriptInterface fun localAsk(id: String, req: String) { offline.ask(id, req) }
+        @JavascriptInterface fun notifyAnswer(title: String, text: String) = Notif.remind(c, 5, title, text, "ask")
 
         // unlock codes from the Claude study page
         @JavascriptInterface fun secret(): String = Store.secret(c)

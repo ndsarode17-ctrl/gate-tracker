@@ -331,6 +331,19 @@ function load() {
   // term dates changed: Sem IV starts 21 Dec 2026 (college schedule, 15 Dec 2026)
   if ((S.settings.v || 0) < 2) { S.settings.semStart = DEFAULTS.semStart; S.settings.v = 2; }
   S.deadlines = S.deadlines || [];
+  // Surveying CCE dates, Division B (college notice, 23 Dec 2026). Added once; delete or edit them like any other test.
+  if (!S.cceSur) {
+    S.cceSur = true;
+    ['2027-01-14','2027-01-28','2027-02-11','2027-02-25','2027-03-18'].forEach((due, i) => {
+      if (S.deadlines.some(x => x.type === 'test' && x.subject === 'SUR' && x.due === due)) return;
+      const what = `CCE ${i+1} · Surveying`; let cal = '';
+      try {
+        const [y,m,d] = due.split('-').map(Number), b = new Date(y, m-1, d, 12, 45).getTime();   // Thursday Surveying lecture slot
+        if (A && A.calendarOk && A.calendarOk()) cal = A.addDeadlineEvent('Test · ' + what, `Surveying and Geomatics\nTeacher: Mr. R. C. Patil\nThe notice gives no time: this is your Thursday Surveying lecture slot.\nTest: SUR|${due}|Topics not announced\n\n[GT:DUE]`, b, b + 3600000) || '';
+      } catch(e) {}
+      S.deadlines.push({ id:uid(), what, subject:'SUR', teacher:'Mr. R. C. Patil', due, time:'', done:false, cal, type:'test', topics:'' });
+    });
+  }
   // 23 Dec 2026: the new unit-by-unit BEE plan replaces older unfinished BEE tasks (kept in S.oldBee)
   if (!S.bee) {
     S.bee = {};
@@ -743,6 +756,7 @@ let trkMode = 'day';
 function openTab(t) {
   if (t === 'plan') { t = 'today'; trkMode = 'cal'; }
   if (t === 'deadlines') { t = 'today'; trkMode = 'due'; }
+  if (t === 'ask') { openTab('today'); return openAssist(); }
   if (!TITLES[t]) t = 'today';
   tab = t;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
@@ -1237,6 +1251,311 @@ function runTool(name, a) {
   return 'Unknown tool';
 }
 
+/* ---------------- OFFLINE AI ----------------
+   The same tools as Gemini, answered on the phone by Gemma (LocalLlm.kt). Prompts are kept short: a phone reads slowly.
+   No internet and no offline model: the question waits in S.askQueue and goes to Gemini when the phone is back online. */
+const CHANGES = /\b(add|set|change|move|shift|postpone|mark|remind|reminder|delete|remove|clear|block|unblock|limit|turn|switch|cancel\w*|tick|untick|done|finish\w*|complete\w*|attended|missed|bunked|watched|holiday|no college|make|update|got|moved|start blocking|stop)\b/i;
+const isOnline = () => { try { return A && A.online ? A.online() : navigator.onLine; } catch(e) { return navigator.onLine; } };
+let localInfo = null, localAt = 0;
+function localStatus(fresh) {
+  if (!A || !A.localStatus) return { state:'none' };
+  if (fresh || !localInfo || Date.now() - localAt > 1500) { try { localInfo = JSON.parse(A.localStatus()); } catch(e) { localInfo = { state:'none' }; } localAt = Date.now(); }
+  return localInfo;
+}
+const localReady = () => localStatus().state === 'ready';
+function lowerTypes(x) {
+  if (Array.isArray(x)) return x.map(lowerTypes);
+  if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = k === 'type' && typeof x[k] === 'string' ? x[k].toLowerCase() : lowerTypes(x[k]); return o; }
+  return x;
+}
+function lectureLine(d) { const l = lecturesOn(d); return l.length ? l.map(x => `${x.s}-${x.e} ${x.name}${x.prac ? ' practical' : ''} (${x.code}${x.room ? ', room ' + x.room : ''}${x.teacher ? ', ' + x.teacher : ''})${attOf(d, x.s) ? ' [' + ATT_LABEL[attOf(d, x.s)] + ']' : ''}`).join('; ') : 'no lectures'; }
+function offlineFacts(change) {
+  const st = set(), t = todayStr(), now = new Date(), nowM = now.getHours()*60 + now.getMinutes(), x = S.days[t] || {}, h = habits(t);
+  const live = lecturesOn(t).find(l => toMin(l.s) <= nowM && nowM < toMin(l.e));
+  let nx = null; for (let i = 0; i < 8 && !nx; i++) { const d = addDays(t, i), l = lecturesOn(d).find(l => i || toMin(l.s) > nowM); if (l) nx = [d, l]; }
+  const say = l => `${l.name}${l.prac ? ' practical' : ''} ${l.s}-${l.e}${l.room ? ', room ' + l.room : ''}${l.teacher ? ', ' + l.teacher : ''}`;
+  const dls = (S.deadlines||[]).filter(x => !x.done).sort((a,b) => a.due < b.due ? -1 : 1).slice(0, 12).map(x => `- ${x.type === 'test' ? 'TEST ' : ''}${x.what}: ${nice(x.due)} (${x.due})${x.time ? ' ' + x.time : ''}, ${diffDays(t, x.due)} days away`).join('\n') || 'none';
+  const a = attStats(), u = beePhase(t) ? beeCurrent(t) : null;
+  const days = [0,1,2,3,4,5,6,7,8,9].map(i => { const d = addDays(t, i); return `${d} ${DAYNAMES[parse(d).getDay()]}${i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : ''}: ${planOf(d).text}`; }).join('\n');
+  let f = `Now: ${DAYNAMES[parse(t).getDay()]} ${t}, ${pad(now.getHours())}:${pad(now.getMinutes())}.
+Lecture right now: ${live ? say(live) : 'none'}. Next lecture: ${nx ? (nx[0] === t ? 'today' : nice(nx[0])) + ', ' + say(nx[1]) : 'none'}.
+Today's lectures: ${lectureLine(t)}
+Attendance: ${a.pct === null ? 'nothing marked yet' : `${a.pct}% (${a.y} of ${a.held})`}.
+Today's targets: ${Object.entries({ lecture:'study time', notes:'notes check-in', bee:'BEE step', revision:'revision', maths:'maths practice' }).filter(([k]) => h[k] !== undefined).map(([k,n]) => `${n} ${h[k] ? 'done' : 'not done'}`).join(', ')}. Study today: ${studyTarget(t)} of ${st.targetMin} min.
+BEE backlog exam: ${nice(st.beeExam)} (${diffDays(t, st.beeExam)} days away). End-sem exams: ${nice(st.examStart)} to ${nice(st.examEnd)}.
+${u ? `BEE unit now: ${u.name}, finish by ${nice(beeLast(u))}. Steps: ${u.steps.map(q => `${u.id}.${q[0]} ${q[1]} (${beeTick(u, q) ? 'done' : 'not done'})`).join('; ')}\n` : ''}Plan by date:\n${days}
+Deadlines and tests:\n${dls}
+Reminders: ${(S.reminders||[]).map(r => r.text + ', ' + reminderWhen(r)).join('; ') || 'none'}`;
+  if (!change) f += `\nWeekly college timetable:\n${[1,2,3,4,5,6,0].map(dw => DAYNAMES[dw] + ': ' + ((collegeTT()[dw] || []).map(l => `${l[0]}-${l[1]} ${l[3]}${l[6] ? ' practical' : ''} (${l[2]}${l[4] ? ', ' + l[4] : ''}${l[5] ? ', ' + l[5] : ''})`).join('; ') || 'none')).join('\n')}\nLunch 12:00-12:45, tea 14:45-15:00.`;
+  else f += `\nSettings: study target ${st.targetMin} min, app blocking ${st.blockOn ? 'on' : 'off'} from ${st.blockFrom}, bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}, focus ${st.focusLen} min.`;
+  return f;
+}
+// the one syllabus unit that fits the question best
+function syllabusBit(text) {
+  const words = [...new Set(text.toLowerCase().match(/[a-z]{4,}/g) || [])].filter(w => !/^(what|when|which|where|explain|define|derive|about|between|difference|does|with|from|this|that|simple|words|work|works|working|should|calculate|find|give|explain)$/.test(w));
+  let subj = '', best = ['', 0];
+  for (const line of SYLLABUS.split('\n')) {
+    const m = line.match(/^([A-Z][A-Za-z0-9]{1,3}) /); if (m) subj = line.split(':')[0].slice(0, 60);
+    const n = words.reduce((sum, w) => sum + (new RegExp('\\b' + w.replace(/(ing|ed|es|s)$/, ''), 'i').test(line) ? w.length : 0), 0);
+    if (n > best[1] && n >= 6) best = [(subj && !line.startsWith(subj) ? subj + ' ·' : '') + line.slice(0, 900), n];
+  }
+  return best[0];
+}
+function offlineRequest(text) {
+  const doubt = isDoubt(text), change = !doubt && CHANGES.test(text);
+  const hist = chat.filter(m => m.role !== 'note' && m.text && !m.live).slice(-5, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text.slice(0, 500) }));
+  while (hist.length && hist[0].role !== 'user') hist.shift();
+  let system;
+  if (doubt) { const b = syllabusBit(text);
+    system = `You are a tutor for a second-year Civil Engineering student in India. Use simple English. Explain only the idea, in under 110 words: what it is, why it happens, where it is used. Do NOT write any formula, equation, symbol or number; the app adds checked formulas itself. End with one line: Key words: and 3 words. Only state facts you are certain of. If you are not certain, say "I am not sure" and stop.${b ? `\nCollege syllabus for this topic: ${b}` : ''}`;
+  } else system = `You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know.${change ? ` To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from "Plan by date". Times are 24-hour HH:MM: 7 pm is 19:00.
+Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.` : ''}\n\nFACTS\n${offlineFacts(change)}`;
+  return { system, messages:[...hist, { role:'user', text }], tools: change ? TOOLS[0].functionDeclarations.map(lowerTypes).map(f => { if (f.parameters && f.parameters.properties.days) delete f.parameters.properties.days; return f; }) : [], maxTokens: doubt ? 350 : 300 };
+}
+function callLocal(text, onChunk) {
+  return new Promise(res => { const id = uid(); pendingAI[id] = (code, body) => { delete chunkAI[id]; res({ code, body }); }; chunkAI[id] = onChunk; A.localAsk(id, JSON.stringify(offlineRequest(text))); });
+}
+/* ---- no made-up answers ----
+   1. factAnswer: timetable, exam and attendance questions are answered by code, no AI.
+   2. fixCall: dates, times and numbers in an AI change are checked against the user's own words.
+   3. checkAnswer: an offline answer with a number, room or name that is not in the app data is not shown. */
+const DAY_RE = /\b(sun|mon|tues|wednes|thurs|fri|satur)day\b/i, MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+const SUBJ_WORDS = { SA:/structural analysis|structures?\b|\bsa\b/i, SUR:/survey|geomatics|\bsur\b/i, GTE:/geo ?tech|\bgte\b|\bsoil/i, ES:/environment|\bes\b|\bevs\b/i, BE:/economics|\bbe\b(?! )|\bbe (lecture|class)/i, AI:/artificial intelligence|\bai\b/i, ICS:/cyber|\bics\b/i, STCE:/software tech|\bstce\b/i, FL:/foreign language|\bfl\b/i };
+const DATE_WORDS = new RegExp('\\b(today|tonight|tomorrow|yesterday)\\b|' + DAY_RE.source + '|\\b\\d{1,2}(st|nd|rd|th)?\\s*(of )?' + MON_RE + '\\b|\\b' + MON_RE + '\\s*\\d{1,2}\\b', 'gi');
+const TIME_WORDS = /\b\d{1,2}([:.]\d{2})?\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d{2}\b/gi;
+function dateIn(text) {   // the one date the user named, or ''
+  const t = todayStr(), low = text.toLowerCase(), found = new Set();
+  if ((low.match(new RegExp('\\d{1,2}(st|nd|rd|th)?\\s*(of )?' + MON_RE, 'g')) || []).length > 1) return '';
+  if (/\btoday\b|\btonight\b/.test(low)) found.add(t);
+  if (/\bday after tomorrow\b/.test(low)) found.add(addDays(t, 2)); else if (/\btomorrow\b/.test(low)) found.add(addDays(t, 1));
+  if (/\byesterday\b/.test(low)) found.add(addDays(t, -1));
+  const dn = low.match(DAY_RE);
+  if (dn && !/\bevery\b|\bdaily\b|days\b/.test(low)) { let n = (DAYNAMES.findIndex(x => x.toLowerCase() === dn[0]) - parse(t).getDay() + 7) % 7; found.add(addDays(t, n || 7)); }
+  const m = low.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of )?' + MON_RE)) || (low.match(new RegExp('\\b' + MON_RE + '\\s*(\\d{1,2})\\b')) || []).slice(0, 3).reverse();
+  if (m && m.length >= 2) { const [dd, mo] = /^\d+$/.test(m[1]) ? [m[1], m[2]] : [m[0], m[1]], mi = MON.findIndex(x => x.toLowerCase() === mo.slice(0, 3));
+    if (mi >= 0 && +dd >= 1 && +dd <= 31) { let y = parse(t).getFullYear(), d = ymd(new Date(y, mi, +dd)); if (diffDays(t, d) < -60) d = ymd(new Date(y + 1, mi, +dd)); found.clear(); found.add(d); } }
+  return found.size === 1 ? [...found][0] : '';
+}
+function timeIn(text) {   // the one clock time the user named, or ''
+  const out = new Set();
+  for (const m of text.toLowerCase().matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/g)) out.add(pad(+m[1] % 12 + (m[3][0] === 'p' ? 12 : 0)) + ':' + (m[2] || '00'));
+  if (!out.size) for (const m of text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)) out.add(pad(+m[1] >= 1 && +m[1] <= 5 && /lecture|class|practical|room|attend|miss|bunk/i.test(text) ? +m[1] + 12 : +m[1]) + ':' + m[2]);
+  return out.size === 1 ? [...out][0] : '';
+}
+function fixCall(name, a, text) {
+  a = Object.assign({}, a || {}); const d = dateIn(text), tm = timeIn(text), low = text.toLowerCase();
+  const anyD = (text.match(DATE_WORDS) || []).length > 0, anyT = (text.match(TIME_WORDS) || []).length > 0;   // named, but more than one: keep the AI's choice
+  const said = v => String(v || '').toLowerCase().split(/\W+/).filter(w => w.length > 2).some(w => low.includes(w));
+  const allSaid = v => String(v || '').toLowerCase().split(/\W+/).filter(w => w.length > 3).every(w => low.includes(w.slice(0, 5)));
+  const own = () => text.replace(DATE_WORDS, ' ').replace(TIME_WORDS, ' ').replace(/^\s*(please |can you |could you )?(add|set|create|make|remind me|note)\b/i, ' ')
+    .replace(/\b(every|each|weekdays?|daily|due|by|before|at|on|from|deadline for|add it|add this)\b/gi, ' ').replace(/[\s,.]+$/, '').replace(/\s+/g, ' ').replace(/^\s*(to|a|an|the|that|for|about)\s+/i, '').trim();
+  const cap = v => v ? v[0].toUpperCase() + v.slice(1) : v, bad = why => ({ error: why });
+  const hit = Object.keys(SUBJ_WORDS).filter(k => SUBJ_WORDS[k].test(text)), map = { GTE:'GEO', ICS:'CYB', SA:'SA', SUR:'SUR', AI:'AI' };
+  if (['add_deadline','add_test'].includes(name)) {
+    const f = name === 'add_test' ? 'date' : 'due';
+    if (!anyD) return bad('Which date?'); if (d) a[f] = d;
+    if (tm) a.time = tm; else if (!anyT) a.time = '';
+    if (!said(a.teacher)) delete a.teacher;
+    if (hit.length === 1 && map[hit[0]]) a.subject = map[hit[0]];
+    if (name === 'add_test') { if (!allSaid(a.topics)) a.topics = 'not given'; } else if (!allSaid(a.what)) a.what = cap(own()) || a.what;
+  } else if (name === 'update_deadline') { if (a.action === 'move') { if (!anyD) return bad('Which date?'); if (d) a.due = d; } }
+  else if (name === 'add_reminder') {
+    if (!anyT) return bad('What time?'); if (tm) a.time = tm;
+    if (!allSaid(a.text)) a.text = cap(own()) || a.text;
+    if (/\bevery ?day\b|\bdaily\b/.test(low)) a.repeat = 'daily'; else if (/\bweekdays?\b/.test(low)) a.repeat = 'weekdays';
+    else if (/\bevery\b/.test(low) && DAY_RE.test(low)) { a.repeat = 'days'; a.days = DAYNAMES.filter(x => low.includes(x.toLowerCase())); }
+    else { a.repeat = 'once'; const now = new Date(); if (d) a.date = d; else if (!anyD) a.date = toMin(a.time) > now.getHours()*60 + now.getMinutes() ? todayStr() : addDays(todayStr(), 1); }
+  } else if (name === 'mark_attendance') {
+    if (d || !anyD) a.date = d || todayStr();
+    if (tm) a.time = tm; else delete a.time;
+    if (/\ball\b|\bevery\b/i.test(text)) a.subject = 'all'; else if (hit.length === 1) a.subject = hit[0]; else if (!tm) return bad('Which lecture?'); else delete a.subject;
+  } else if (['set_no_college','set_date','set_day_plan','clear_day_plan'].includes(name)) { if (!anyD) return bad('Which date?'); if (d) a.date = d; }
+  else if (name === 'set_setting') {
+    if (/^\d{1,2}:\d{2}$/.test(String(a.value))) { if (!anyT) return bad('What time?'); if (tm) a.value = tm; }
+    else if (/^\d+$/.test(String(a.value))) { const n = low.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h\b)?/); if (!n) return bad('How many minutes?'); a.value = String(Math.round(+n[1] * (n[2] ? 60 : 1))); }
+  } else if (name === 'set_app_limit') {
+    const n = low.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h\b)?/);
+    if (!n && !/remove|no limit/.test(low)) return bad('How many minutes?'); a.minutes = n ? Math.round(+n[1] * (n[2] ? 60 : 1)) : 0;
+    if (!said(a.app)) return bad('Which app?');
+  }
+  return a;
+}
+// a time said together with "bedtime" or "blocking" that the small AI left out
+function extraCalls(calls, text) {
+  const tm = timeIn(text), has = v => calls.some(c => (c.args || {}).name === v), on = v => calls.some(c => c.name === 'set_setting' && (c.args || {}).name === v);
+  if (tm && on('bedtimeOn') && !has('bedFrom') && !has('bedTo') && !/\boff\b/i.test(text)) return [{ name:'set_setting', args:{ name: /\b(until|till|to)\b/i.test(text) ? 'bedTo' : 'bedFrom', value: tm } }];
+  if (tm && on('blockOn') && !has('blockFrom') && !/\boff\b/i.test(text)) return [{ name:'set_setting', args:{ name:'blockFrom', value: tm } }];
+  return [];
+}
+/* Checked formulas. Offline, a formula is shown only from this list; lines with other formulas are removed. */
+const FORMULAS = [
+  ['transformer emf equation|emf equation of transformer|induced emf in (a )?transformer', 'Transformer EMF: E = 4.44 f Φm N (f frequency, Φm maximum flux in Wb, N turns)'],
+  ['transformer|turns ratio|transformation ratio', 'Transformation ratio: K = N₂/N₁ = E₂/E₁ = V₂/V₁ = I₁/I₂ (ideal transformer)'],
+  ['transformer.*(efficien|loss)|(efficien|loss).*transformer', 'Transformer efficiency at load x: η = x·S·cosφ / (x·S·cosφ + Pi + x²·Pcu). Maximum when x²·Pcu = Pi'],
+  ['back emf|dc motor|dc generator', 'Back EMF: Eb = PΦNZ / 60A, and V = Eb + Ia·Ra (P poles, Z conductors, A parallel paths, N rpm)'],
+  ['synchronous speed|\\bslip\\b|induction motor', 'Synchronous speed: Ns = 120 f / P. Slip: s = (Ns − N) / Ns. Rotor frequency: fr = s·f'],
+  ['ohm', 'Ohm\'s law: V = I·R'],
+  ['star.{0,6}delta|delta.{0,6}star', 'Delta to star: each star resistance = product of the two adjacent delta resistances / sum of all three. Star to delta: R₁₂ = R₁ + R₂ + R₁R₂/R₃'],
+  ['reluctance|mmf|magnetic circuit', 'MMF = N·I, flux Φ = MMF / S, reluctance S = l / (μ₀·μr·A)'],
+  ['self.?induct|\\binductance', 'Self-inductance: L = NΦ / I = N² / S'],
+  ['mutual induct|coefficient of coupling|coupling', 'Mutual inductance: M = k·√(L₁L₂)'],
+  ['faraday|lenz', 'Faraday\'s law with Lenz\'s law: e = −N·dΦ/dt'],
+  ['energy stored.*(induct|magnetic)', 'Energy stored in an inductor: E = ½·L·I²'],
+  ['resonan', 'Series resonance: f₀ = 1 / (2π√(LC))'],
+  ['simply supported.*(udl|uniform)|(udl|uniform).*simply supported', 'Simply supported beam, UDL w over span L: Mmax = wL²/8 at the centre, deflection = 5wL⁴ / 384EI'],
+  ['simply supported.*(point|central|centre|center)|(point|central) load.*simply supported', 'Simply supported beam, central point load W: Mmax = WL/4, deflection = WL³ / 48EI'],
+  ['cantilever', 'Cantilever: end load W gives M = WL, deflection WL³/3EI. UDL w gives M = wL²/2, deflection wL⁴/8EI'],
+  ['bending (equation|stress|formula)|flexur', 'Flexure formula: M/I = σ/y = E/R'],
+  ['shear stress', 'Shear stress in a beam: τ = V·A·ȳ / (I·b). Maximum is 1.5 × average for a rectangle, 4/3 × average for a circle'],
+  ['torsion', 'Torsion formula: T/J = τ/r = Gθ/L'],
+  ['euler|buckling', 'Euler buckling load: P = π²EI / Le²'],
+  ['slope.?deflection', 'Slope-deflection: MAB = MFAB + (2EI/L)·(2θA + θB − 3Δ/L)'],
+  ['moment distribution|distribution factor|carry.?over', 'Stiffness: 4EI/L (far end fixed), 3EI/L (far end hinged). Distribution factor = K / ΣK. Carry-over factor = ½'],
+  ['shape factor|plastic (moment|modulus)', 'Shape factor = Zp / Ze = Mp / My (1.5 for a rectangle)'],
+  ['darcy|permeab|seepage', 'Darcy\'s law: q = k·i·A, with i = h/L'],
+  ['critical hydraulic|quick ?sand', 'Critical hydraulic gradient: ic = (G − 1) / (1 + e)'],
+  ['void ratio|porosity|water content|saturation', 'S·e = w·G, n = e / (1 + e), γd = γ / (1 + w)'],
+  ['effective stress', 'Effective stress: σ′ = σ − u'],
+  ['mohr.?coulomb|shear strength', 'Shear strength: τ = c′ + σ′·tanφ′'],
+  ['rankine|earth pressure', 'Rankine: Ka = (1 − sinφ) / (1 + sinφ), Kp = 1 / Ka'],
+  ['terzaghi|bearing capacity', 'Terzaghi, strip footing: qu = c·Nc + γ·Df·Nq + 0.5·γ·B·Nγ'],
+  ['curvature|refraction', 'Combined curvature and refraction correction: C = 0.0673 D² (C in m, D in km)'],
+  ['tacheomet|stadia', 'Stadia: D = k·s + C (k usually 100, C usually 0)'],
+  ['simple curve|circular curve|long chord|tangent length', 'Circular curve: T = R·tan(Δ/2), curve length = πRΔ/180, long chord = 2R·sin(Δ/2)'],
+  ['hooke|young', 'Hooke\'s law: σ = E·ε, elongation δ = PL / AE'],
+];
+/* Checked notes: shown instead of the small AI for these topics. */
+const NOTES = [
+  ['transformer.*\\bdc\\b|\\bdc\\b.*transformer', 'A transformer needs changing flux. DC gives constant flux, so no EMF is induced in the secondary. There is also no back EMF in the primary, so only its small resistance limits the current. The current becomes very high and the winding can burn.', 'constant flux, no back EMF, winding burns'],
+  ['transformer.*loss|loss.*transformer|iron loss|copper loss|eddy|hysteresis', 'Two main losses. Iron (core) loss = hysteresis + eddy current loss, and it stays almost constant at every load. Copper loss is heat in the windings, and it changes with the square of the load. Silicon steel reduces hysteresis loss; thin insulated laminations reduce eddy current loss.', 'iron constant, copper square, lamination'],
+  ['auto.?transformer', 'An autotransformer has one winding shared by primary and secondary. It saves copper and is more efficient when the ratio is close to 1. But the two sides are not electrically isolated.', 'one winding, less copper, no isolation'],
+  ['(work|principle|what is|explain|how).*transformer|transformer.*(work|principle)', 'A transformer changes AC voltage without changing frequency, by mutual induction. AC in the primary makes alternating flux in the core. This flux links the secondary and induces an EMF in it. More secondary turns give a higher voltage (step-up).', 'mutual induction, alternating flux, same frequency'],
+  ['back emf', 'When a DC motor turns, its armature conductors cut the field flux, so an EMF is induced in them. By Lenz\'s law it opposes the supply, so it is called back EMF. It makes the motor self-regulating: more load → speed drops → back EMF drops → more current and torque.', 'opposes supply, Lenz\'s law, self-regulating'],
+  ['commutator|brush', 'In a DC motor the commutator reverses the current in the armature coils every half turn, so the torque keeps the same direction. The brushes carry current from the fixed supply to the rotating commutator. In a generator they collect the current instead.', 'reverses current, same torque direction, brushes feed current'],
+  ['dc motor', 'A current-carrying conductor in a magnetic field feels a force (direction from Fleming\'s left-hand rule). Forces on the two sides of an armature coil make a turning torque. The commutator reverses the coil current every half turn, so rotation continues.', 'force on conductor, left-hand rule, commutator'],
+  ['\\bslip\\b|why.*induction motor.*synchronous|induction motor.*synchronous', 'Slip is the difference between synchronous speed and rotor speed, as a fraction of synchronous speed. The rotor can never reach synchronous speed: then there would be no relative motion, so no rotor EMF, no current and no torque.', 'relative motion, rotor EMF, never synchronous'],
+  ['induction motor', 'Three-phase supply in the stator makes a rotating magnetic field. It cuts the rotor conductors and induces an EMF and current in them. The rotor current and the field make a torque, so the rotor turns in the direction of the field, a little slower than it.', 'rotating field, induced rotor current, slip'],
+  ['faraday', 'First law: when the flux linked with a coil changes, an EMF is induced in it. Second law: the size of the EMF equals the rate of change of flux linkage. Lenz\'s law gives the direction: it opposes the change that causes it.', 'changing flux, rate of change, opposes cause'],
+  ['lenz', 'Lenz\'s law: the induced EMF or current always acts to oppose the change in flux that produces it. This follows from conservation of energy.', 'opposes the change, direction, energy conservation'],
+  ['fleming', 'Left-hand rule is for motors, right-hand rule is for generators. In both: first finger = field, second finger = current, thumb = motion (or force).', 'left motor, right generator, thumb motion'],
+  ['mutual induct', 'Mutual inductance: a changing current in one coil induces an EMF in a nearby coil, because part of its flux links the second coil. The transformer works on this.', 'two coils, linked flux, transformer'],
+  ['self.?induct', 'Self-inductance: when the current in a coil changes, its own flux changes and induces an EMF in the same coil. This EMF opposes the change of current.', 'same coil, own flux, opposes change'],
+  ['kvl|kcl|kirchhoff', 'KCL: the sum of currents entering a node equals the sum leaving it (charge is conserved). KVL: in any closed loop, the algebraic sum of all voltages is zero (energy is conserved).', 'node currents, closed loop, conservation'],
+  ['thevenin', 'Any linear network seen from two terminals can be replaced by one voltage source Vth in series with one resistance Rth. Steps: remove the load, find the open-circuit voltage (Vth), switch off the sources and find the resistance (Rth), then reconnect the load.', 'remove load, open-circuit voltage, sources off'],
+  ['superposition', 'In a linear network with several sources, the current in any branch is the algebraic sum of the currents from each source acting alone. Replace the other voltage sources by a short circuit and the other current sources by an open circuit.', 'one source at a time, short, open, add'],
+  ['quick ?sand|critical hydraulic', 'Quick sand is a condition, not a type of soil. When water flows upward through a cohesionless soil and the seepage pressure equals the submerged weight of the soil, the effective stress becomes zero. The soil loses its shear strength and behaves like a liquid.', 'upward seepage, zero effective stress, no strength'],
+  ['compaction.*consolidation|consolidation.*compaction', 'Compaction removes air from soil quickly, by rolling or tamping (partly saturated soil). Consolidation removes water slowly, under a steady load (saturated clay).', 'air out fast, water out slow, load'],
+  ['effective stress', 'Total stress in soil is carried by the grains (effective stress) and by the water (pore pressure). Only effective stress controls shear strength and settlement.', 'grains, pore pressure, strength'],
+  ['plane.*geodetic|geodetic.*plane', 'Plane surveying ignores the curvature of the earth and is used for small areas (up to about 250 km²). Geodetic surveying takes the curvature into account, for large areas and high accuracy.', 'curvature ignored, curvature counted, area'],
+  ['local attraction', 'Local attraction is the disturbance of the compass needle by nearby iron, steel or electric lines. Check: fore bearing and back bearing of a line should differ by exactly 180°. If they don\'t, at least one of the two stations is affected.', 'needle disturbed, FB and BB, 180°'],
+  ['theodolite', 'A theodolite measures horizontal and vertical angles precisely. It is also used for prolonging lines, traversing and setting out. Horizontal angles are measured by the repetition or the reiteration method.', 'horizontal angle, vertical angle, repetition'],
+  ['contour', 'A contour is an imaginary line joining points of equal elevation. Close contours mean a steep slope, wide ones a gentle slope. Contours of different heights do not cross, except at an overhanging cliff.', 'equal elevation, spacing shows slope, never cross'],
+  ['moment distribution', 'Steps: lock all joints and find the fixed end moments. Release one joint at a time and share its unbalanced moment by the distribution factors. Carry over half to the far fixed end. Repeat until the carry-overs are very small, then add up.', 'lock, release, distribute, carry over'],
+  ['slope.?deflection', 'The member end moments are written in terms of joint rotations and deflections. Then use joint equilibrium (and shear equations if there is sway) to find the unknowns, and put them back to get the moments.', 'unknown rotations, joint equilibrium, end moments'],
+  ['indeterminacy|indeterminate', 'Static indeterminacy is the number of extra unknown forces beyond the equilibrium equations. Kinematic indeterminacy is the number of independent joint displacements (degrees of freedom).', 'extra forces, free displacements, equilibrium'],
+  ['plastic hinge', 'A plastic hinge forms when the whole cross-section has yielded. The section then rotates freely while carrying a constant moment, the plastic moment Mp. When enough hinges form, the structure becomes a mechanism and collapses.', 'fully yielded, constant Mp, mechanism'],
+];
+function noteFor(q) {
+  if (/numerical|derive|derivation|prove/i.test(q)) return '';
+  const n = NOTES.find(([k]) => new RegExp(k, 'i').test(q)); if (!n) return '';
+  const f = formulasFor(q);
+  return `${n[1]}${f.length ? '\n\n**Formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}\n\n**Key words:** ${n[2]}`;
+}
+const formulasFor = q => FORMULAS.filter(([k]) => new RegExp(k, 'i').test(q)).map(x => x[1]).slice(0, 3);
+// a theory answer from the small AI: its own formulas and "formula" lines go out, checked ones come in
+function theoryAnswer(said, text) {
+  const keep = said.split('\n').filter(l => !/[=≈∝∑∫√]|\bformula|\bequation\b.*:|working with units/i.test(l));
+  const out = []; for (const l of keep) { if (/^\s*[*-]\s+\S{1,8}\s*:/.test(l) && !/^\s*[*-]\s+\*\*/.test(l)) continue; out.push(l); }   // symbol lists without their formula
+  const f = formulasFor(text);
+  return (out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + (f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : '')).trim();
+}
+const SAY_DONE = /\b(i('ve| have)|has been|have been|is now|are now|successfully|done[.!]|okay,|ok,)\b.*\b(add|added|set|chang|mark|mov|delet|remov|updat|creat|turn|cancel)|\b(added|marked|moved|deleted|removed|updated|created) (the|your|a|an|it)\b/i;
+function checkAnswer(said, text) {
+  const facts = offlineFacts(false) + ' ' + text, have = new Set((facts.match(/\d+/g) || []).map(Number)), low = facts.toLowerCase();
+  // 12-hour times are compared as 24-hour ones
+  let ans = said.replace(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/gi, (_, h, m, x) => { const v = pad(+h % 12 + (/^p/i.test(x) ? 12 : 0)) + ':' + (m || '00'); return low.includes(v) ? ' ' : ' 98765 '; });
+  ans = ans.replace(/\b\d{1,2}:\d{2}\b/g, v => low.includes(v.padStart(5, '0')) ? ' ' : ' 98765 ');
+  const rooms = ans.match(/\b[A-D]\d{3}[A-Z]?\b/g) || [], names = ans.match(/\b(?:Dr|Mr|Mrs|Ms|Prof)\.? (?:[A-Z]\. ?)*[A-Z][a-z]+/g) || [];
+  if (rooms.some(r => !low.includes(r.toLowerCase())) || names.some(n => !low.includes(n.split(' ').pop().toLowerCase()))) return false;
+  return (ans.match(/\d+/g) || []).map(Number).every(n => have.has(n));
+}
+function factAnswer(text) {
+  const q = text.toLowerCase().replace(/[?!.]+$/, '').trim(), t = todayStr(), now = new Date(), nowM = now.getHours()*60 + now.getMinutes();
+  if (isDoubt(text) && !/\b(lecture|class|room|cce|exam|practical|teach\w*|days)\b/.test(q)) return '';
+  if (/^(add|set|change|move|mark|remind|delete|remove|i |cancel|turn|block|limit|tomorrow is|today is)/.test(q) && !/^i (have|need)/.test(q)) return '';
+  const say = l => `**${l.name}${l.prac ? ' practical' : ''}**, ${clock12(l.s)}–${clock12(l.e)}${l.room ? ', room ' + l.room : ''}${l.teacher ? ', ' + l.teacher : ''}`;
+  const subj = Object.keys(SUBJ_WORDS).find(k => SUBJ_WORDS[k].test(q)), upcoming = f => { for (let i = 0; i < 15; i++) { const d = addDays(t, i), l = lecturesOn(d).find(l => (i || toMin(l.e) > nowM) && f(l, i)); if (l) return [d, l]; } return null; };
+  const when = d => d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d), days = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+  if (/\battendance\b/.test(q)) { const a = attStats(); return a.pct === null ? 'No lectures are marked yet, so there is no attendance figure.' : `Your attendance is **${a.pct}%** (${a.y} of ${a.held} marked lectures).${a.open ? ` ${a.open} past lectures are not marked.` : ''}`; }
+  if (/\b(cce|test|exam)s?\b/.test(q) && /\b(when|next|how many|days|dates?|which|upcoming|left|all)\b/.test(q)) {
+    if (/\bbee\b|backlog/.test(q)) return `The BEE exam is on **${nice(set().beeExam)}**, ${days(diffDays(t, set().beeExam))}.`;
+    if (/end.?sem/.test(q)) return `End-sem exams are from **${nice(set().examStart)}** to **${nice(set().examEnd)}**.`;
+    const map = { GTE:'GEO', ICS:'CYB' }, k = subj ? map[subj] || subj : '', l = (S.deadlines || []).filter(x => x.type === 'test' && !x.done && x.due >= t && (!k || x.subject === k)).sort((a,b) => a.due < b.due ? -1 : 1);
+    if (!l.length) return subj || /cce|test/.test(q) ? 'There is no such test saved in the app.' : '';
+    return /\ball\b|dates|list|tests\b|cces\b/.test(q) ? l.map(x => `- ${x.what}: ${nice(x.due)}`).join('\n') : `**${l[0].what}** is on **${nice(l[0].due)}**${l[0].time ? ' at ' + clock12(l[0].time) : ''}, ${days(diffDays(t, l[0].due))}.`;
+  }
+  if (/\b(what('?s| is)?|anything) (is )?(left|pending|remaining)\b/.test(q)) { const h = habits(t), n = { lecture:`study time (${studyTarget(t)} of ${set().targetMin} min)`, notes:'notes check-in', bee:'one BEE step', revision:'revision', maths:'maths practice' }, l = Object.keys(h).filter(k => !h[k]).map(k => n[k]);
+    return l.length ? `Left today: ${l.join(', ')}.` : 'All of today\'s targets are done.'; }
+  if (/\b(who)\b.*\b(teach\w*|sir|professor|prof)\b|\bwho takes\b/.test(q) && subj) { const l = Object.values(collegeTT()).flat().filter(l => l[2] === subj && l[5]).map(l => l[5]); return l.length ? `${[...new Set(l)].join(' and ')} teaches ${Object.values(collegeTT()).flat().find(l => l[2] === subj)[3]}.` : ''; }
+  const lec = /\b(lecture|lectures|class|classes|practical|practicals|room|timetable|college)\b/.test(q), sched = /\bwhat do i have\b|\bschedule\b/.test(q);
+  if (!lec && !sched) return '';
+  if (/\b(study|bee|plan)\b/.test(q)) return '';
+  if (/\b(now|right now|current|going on)\b/.test(q)) { const l = lecturesOn(t).find(l => toMin(l.s) <= nowM && nowM < toMin(l.e)); if (l) return `Now: ${say(l)}.`; const n = upcoming(() => true); return `No lecture right now.${n ? ` Next: ${when(n[0])}, ${say(n[1])}.` : ''}`; }
+  const d = dateIn(text), prac = /practical/.test(q);
+  if (/\bnext\b/.test(q) && !d) { const n = upcoming((l, i) => (i || toMin(l.s) > nowM) && (!subj || l.code === subj) && (!prac || l.prac)); return n ? `${when(n[0])}: ${say(n[1])}.` : 'No lecture found in the next 2 weeks.'; }
+  if (d) { const at = timeIn(text), l = lecturesOn(d).filter(l => (!subj || l.code === subj) && (!prac || l.prac) && (!at || (toMin(l.s) <= toMin(at) && toMin(at) < toMin(l.e))));
+    return l.length ? `${when(d)}:\n${l.map(x => '- ' + say(x)).join('\n')}` : `${when(d)}: no ${prac ? 'practical' : 'lecture'}${subj ? ' for that subject' : ''}${at ? ' at that time' : ''}.`; }
+  if (subj && /\b(when|room|where|which)\b/.test(q)) { const n = upcoming(l => l.code === subj && (!prac || l.prac)); return n ? `${when(n[0])}: ${say(n[1])}.` : ''; }
+  return '';
+}
+const NUMERICAL = t => /\b(calculate|compute|solve|numerical)\b/i.test(t) || /\d/.test(t) && /\b(calculate|find|compute|solve|determine|numerical|what is the (max|value|current|efficiency|voltage))\b|=|\d\s*(kn|mm|cm|m|kg|kpa|mpa|v|a|w|kw|kva|hz|ohm)\b/i.test(t);
+/* waiting questions */
+function queueAsk(text, why) {
+  S.askQueue = S.askQueue || []; const now = new Date();
+  S.askQueue.push({ id:uid(), text, at:`${todayStr()} ${pad(now.getHours())}:${pad(now.getMinutes())}` });
+  save(true); chat.push({ role:'note', text: why || 'No internet. Your question is saved and goes to Gemini when you are back online.' }); renderAssist();
+}
+function askLater(i) { const q = chat.slice(0, i).filter(m => m.role === 'user').pop(); if (!q || !chat[i]) return; chat[i].later = false;
+  if (isOnline()) return askAssistant(q.text, { gemini:true }); queueAsk(q.text, 'Saved. Gemini will answer when you are back online.'); }
+let flushing = false;
+async function flushQueue() {
+  if (flushing || chatBusy || !(S.askQueue || []).length || !set().geminiKey || !isOnline()) return;
+  flushing = true; let n = 0, last = '';
+  try {
+    while ((S.askQueue || []).length && isOnline()) {
+      const q = S.askQueue[0], r = await askAssistant(q.text, { gemini:true, queued:q.at });
+      if (!r) break;   // still not reachable: keep it for next time
+      S.askQueue.shift(); S.askLog = (S.askLog || []).concat({ q:q.text, a:r.text, acts:r.actions || [], at:q.at }).slice(-10); save(true); n++; last = r.text;
+    }
+  } finally { flushing = false; }
+  if (n && (document.hidden || !$('#chatBox') || !$('#sheet').classList.contains('show')) && A && A.notifyAnswer) A.notifyAnswer(n === 1 ? 'Gemini answered your question' : `Gemini answered ${n} questions`, last.replace(/\*\*/g, '').slice(0, 300));
+}
+window.onBackOnline = () => setTimeout(flushQueue, 1500);
+window.addEventListener('online', () => setTimeout(flushQueue, 1500));
+/* settings card */
+let localPoll = null;
+function localCard() {
+  const l = localStatus(true), gb = b => (b / 1e9).toFixed(1) + ' GB', q = (S.askQueue || []).length;
+  clearTimeout(localPoll);
+  if (l.state === 'downloading' || l.state === 'paused') localPoll = setTimeout(() => { if (tab === 'settings' && !$('#sheet').classList.contains('show')) { const b = $('#localBox'); if (b) b.innerHTML = localCard(); } }, 2000);
+  const waitQ = q ? `<div class="item"><div class="tx"><b>${q} question${q > 1 ? 's' : ''} waiting</b><span>Sent to Gemini when you are online</span></div><button class="pill ghost sm" onclick="S.askQueue=[]; save(true); render()">Clear</button></div>` : '';
+  if (l.state === 'ready') return `<div class="item"><div class="ic done">${IC.check}</div><div class="tx"><b>Offline AI is ready</b><span>Used when there is no internet. First answer is slow while it loads.</span></div></div>
+    <button class="item" onclick="localRemoveSheet()"><div class="tx"><b style="color:var(--red)">Remove offline AI</b><span>Frees 2.6 GB</span></div></button>${waitQ}`;
+  if (l.state === 'downloading' || l.state === 'paused') { const pc = Math.max(0, Math.floor((l.got || 0) / l.size * 100));
+    return `<div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${l.state === 'paused' ? (l.why === 3 ? 'Waiting for Wi-Fi' : 'Waiting for internet') : 'Downloading offline AI'} · ${pc}%</b><span>${gb(l.got || 0)} of ${gb(l.size)}. It continues in the background.</span></div><div class="bar"><div style="width:${pc}%"></div></div></div>
+      <button class="item" onclick="A.localRemove(); setTimeout(render, 500)"><div class="tx"><b style="color:var(--red)">Cancel download</b></div></button>${waitQ}`; }
+  return `<button class="item" onclick="localSheet()"><div class="tx"><b>Download offline AI</b><span>${l.error ? 'The last download failed. Tap to try again.' : 'Ask without internet. One-time 2.6 GB download.'}</span></div>${IC.chev}</button>${waitQ}`;
+}
+function localSheet() {
+  const l = localStatus(true);
+  sheet(`<h2>Offline AI</h2><div class="w">Google's Gemma model runs on your phone, so Ask works in college without internet. It can make the same app changes as Gemini. Timetable, exam and attendance answers come straight from your app data. Theory is short and can be wrong; numericals are saved for Gemini.</div>
+    <div class="w">Needs about 4 GB free space.${l.ram && l.ram < 7e9 ? ' <b style="color:#fff">Your phone has little memory, so it may be slow or fail.</b>' : ''}</div>
+    <button class="pill white" onclick="localGet(false)">Download on Wi-Fi</button>
+    <button class="pill" onclick="localGet(true)">Use mobile data too (2.6 GB)</button>`);
+}
+function localGet(m) { const e = A && A.localDownload ? A.localDownload(m) : 'Works in the phone app'; if (e) return toast(e); closeSheet(); openTab('settings'); toast('Download started'); }
+function localRemoveSheet() { sheet(`<h2>Remove offline AI?</h2><div class="w">You would need to download 2.6 GB again to use it.</div><button class="pill red" onclick="A.localRemove(); closeSheet(); setTimeout(render, 600)">Remove</button><button class="pill ghost" onclick="closeSheet()">Keep it</button>`); }
+
 let chat = [], chatBusy = false, undoSnap = null;
 const pendingAI = {};
 window.onGemini = (id, code, body) => { const f = pendingAI[id]; delete pendingAI[id]; f && f(code, body); };
@@ -1307,23 +1626,52 @@ ${SYLLABUS}` : '');
 const chunkAI = {};
 window.onGeminiChunk = (id, text) => { const f = chunkAI[id]; f && f(text); };
 function geminiWhy(body) { try { let j = JSON.parse(body); if (Array.isArray(j)) j = j[0]; return (j.error || {}).message || ''; } catch (e) { return ''; } }
-async function askAssistant(text) {
-  text = (text || '').trim(); if (!text || chatBusy) return;
-  if (!A) return toast('Works in the phone app');
-  if (!set().geminiKey) { openTab('settings'); return toast('Add your Gemini key in Settings first'); }
-  chat.push({ role:'user', text }); chatBusy = true;
+async function askAssistant(text, opt) {
+  opt = opt || {};
+  text = (text || '').trim(); if (!text || chatBusy) return null;
+  if (!A) { toast('Works in the phone app'); return null; }
+  const key = !!set().geminiKey, mode = set().aiMode || 'auto', local = localReady();
+  const fact = !opt.queued && !opt.gemini && (mode === 'offline' || !key || !isOnline()) ? factAnswer(text) : '';
+  const note = fact ? '' : !opt.queued && !opt.gemini && (mode === 'offline' || !key || !isOnline()) && !CHANGES.test(text) && !NUMERICAL(text) ? noteFor(text) : '';
+  if (note) { chat.push({ role:'user', text }, { role:'model', text:note, note:true, later:key }); renderAssist(); return chat[chat.length-1]; }
+  if (fact) { chat.push({ role:'user', text }, { role:'model', text:fact, exact:true }); renderAssist(); return chat[chat.length-1]; }
+  if (!opt.queued && !opt.gemini && (mode === 'offline' || !key || !isOnline()) && NUMERICAL(text) && !CHANGES.test(text.replace(/\bset\b/gi, ''))) {   // never answered by the small AI
+    const f = formulasFor(text);
+    chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the small AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
+    const m = chat[chat.length-1]; if (key) queueAsk(text, isOnline() ? 'Saved. Tap Auto speed in Settings to use Gemini now.' : 'Saved. Gemini will solve it with a calculator when you are online.'); else renderAssist();
+    return m;
+  }
+  if (!key && !local) { openTab('settings'); toast('Add your Gemini key or download the offline AI first'); return null; }
+  let offline = !opt.gemini && local && (mode === 'offline' || !key || !isOnline());
+  if (!opt.queued) chat.push({ role:'user', text });
+  if (!offline && !isOnline()) { if (!opt.queued) queueAsk(text); return null; }
+  if (opt.queued) chat.push({ role:'user', text });
+  chatBusy = true;
   const contents = chat.slice(-8).filter(m => m.role !== 'note' && m.text).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts:[{ text:m.text }] }));
-  const live = { role:'model', text:'', live:true }; chat.push(live); renderAssist();
+  if (opt.queued) contents[contents.length-1].parts[0].text = `(I asked this at ${opt.queued}, while offline. Words like "today" and "tomorrow" count from then.) ${text}`;
+  const live = { role:'model', text:'', live:true, local:offline }; chat.push(live); renderAssist();
   let raf = 0;
   const onChunk = t => { live.text = t; if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderAssist(); }); };
-  let route = routeFor(text);
-  let { code, body } = await callGemini(contents, route, onChunk);
-  // fall back step by step if a model or option isn't available on this key
-  if (code === 400 && !noThink && /thinking/i.test(body || '')) { noThink = true; ({ code, body } = await callGemini(contents, route, onChunk)); }
-  if (code === 400 && route.doubt && !noCode && /code.?execution|tool/i.test(body || '')) { noCode = true; ({ code, body } = await callGemini(contents, route, onChunk)); }
-  if (code === 404 && !aiFail[route.tier]) { aiFail[route.tier] = true; route = routeFor(text); ({ code, body } = await callGemini(contents, route, onChunk)); }
+  let route = routeFor(text), code, body;
+  if (offline) ({ code, body } = await callLocal(text, onChunk));
+  else {
+    ({ code, body } = await callGemini(contents, route, onChunk));
+    // fall back step by step if a model or option isn't available on this key
+    if (code === 400 && !noThink && /thinking/i.test(body || '')) { noThink = true; ({ code, body } = await callGemini(contents, route, onChunk)); }
+    if (code === 400 && route.doubt && !noCode && /code.?execution|tool/i.test(body || '')) { noCode = true; ({ code, body } = await callGemini(contents, route, onChunk)); }
+    if (code === 404 && !aiFail[route.tier]) { aiFail[route.tier] = true; route = routeFor(text); ({ code, body } = await callGemini(contents, route, onChunk)); }
+    // weak signal, or Gemini's daily limit: the phone answers instead
+    if ((code < 0 || code === 429 || code >= 500) && !opt.gemini && local) { offline = true; live.local = true; live.text = ''; renderAssist(); ({ code, body } = await callLocal(text, onChunk)); }
+  }
   chat.splice(chat.indexOf(live), 1);
   chatBusy = false;
+  if (code !== 200 && opt.queued) { chat.pop(); renderAssist(); return null; }
+  if (code !== 200 && offline) {
+    chat.push({ role:'note', text:'The offline AI could not answer (' + String(body || code).slice(0, 120) + ').' });
+    if (key) queueAsk(text, 'Saved for Gemini when you are online.'); else renderAssist();
+    return null;
+  }
+  if (code < 0) { queueAsk(text, 'Could not reach Gemini. Your question is saved and sent when the internet is back.'); return null; }
   if (code !== 200) {
     const why = geminiWhy(body);
     const keyBad = /API key|API_KEY|permission|PERMISSION_DENIED/i.test(why);
@@ -1331,19 +1679,27 @@ async function askAssistant(text) {
       : keyBad ? 'Gemini says the API key is not valid. Paste a new key in Settings.' + (why ? ' (' + why.slice(0, 120) + ')' : '')
       : code === 400 || code === 403 ? 'Gemini refused the request: ' + (why ? why.slice(0, 160) : 'error ' + code) + '. Send me a screenshot of this.'
       : code < 0 ? (/timed? ?out/i.test(body || '') ? 'Gemini took too long to answer. Try again.' : 'Could not reach Gemini. Check your internet.') + (body ? ' (' + String(body).slice(0, 80) + ')' : '') : 'Gemini error ' + code + (why ? ': ' + why.slice(0, 120) : '') });
-    return renderAssist();
+    renderAssist(); return null;
   }
   let parts = [];
   try { parts = JSON.parse(body).candidates[0].content.parts || []; } catch(e) {}
   const calls = parts.filter(p => p.functionCall), said = parts.filter(p => p.text).map(p => p.text).join('').trim();
   const usedCode = parts.some(p => p.codeExecutionResult);
   if (calls.length) {
-    undoSnap = JSON.stringify(S);
-    const done = calls.map(c => runTool(c.functionCall.name, c.functionCall.args || {}));
+    const snap = JSON.stringify(S), ask = [], ref = offline ? text : null;   // the small AI's dates, times and names are checked
+    if (offline) for (const c of extraCalls(calls.map(c => c.functionCall), text)) calls.push({ functionCall: c });
+    const done = calls.map(c => { const a = ref === null ? c.functionCall.args || {} : fixCall(c.functionCall.name, c.functionCall.args, ref);
+      if (a.error) { ask.push(a.error); return ''; } return runTool(c.functionCall.name, a); }).filter(Boolean);
+    if (!done.length) { chat.push({ role:'model', text:`${[...new Set(ask)].join(' ')} Tell me the full request again. Nothing was changed.`, local:offline }); renderAssist(); return chat[chat.length-1]; }
+    undoSnap = snap;
     save(true); A.rescheduleReminders && A.rescheduleReminders();
-    chat.push({ role:'model', text: said || 'Done.', actions: done, undo: true });
-  } else chat.push({ role:'model', text: said || 'Sorry, I didn\'t get that. Try again in other words.', calc: usedCode, model: route.tier });
+    chat.push({ role:'model', text: 'Done. Check it below.', actions: done, undo: true, local: offline });
+  } else if (said && !route.doubt && SAY_DONE.test(said)) chat.push({ role:'model', text:'Nothing was changed: I could not turn that into an app change. Try it in other words, with the date and time.', local:offline });
+  else if (offline && said && !route.doubt && !checkAnswer(said, text)) chat.push({ role:'model', text:'I am not sure about this one, and I won\'t guess. It is not clear from your app data.', local:true, later:key });
+  else chat.push({ role:'model', text: (offline && route.doubt && said ? theoryAnswer(said, text) : said) || 'Sorry, I didn\'t get that. Try again in other words.', calc: usedCode, model: offline ? '' : route.tier, local: offline, later: offline && route.doubt && key, unchecked: offline && route.doubt });
+  const answer = chat[chat.length-1];
   renderAssist(); render();
+  return answer;
 }
 function undoAssist() {
   if (!undoSnap) return;
@@ -1354,7 +1710,11 @@ function undoAssist() {
   renderAssist(); render();
 }
 function openAssist() {
+  for (const l of (S.askLog || []).filter(l => !l.seen)) { l.seen = true;   // answers that came while the app was closed
+    if (!chat.some(m => m.role === 'user' && m.text === l.q)) chat.push({ role:'user', text:l.q }, { role:'model', text:l.a, actions:l.acts }); }
+  save();
   sheet(`<h2>Ask</h2><div class="w">Tell the app what changed, ask about your day, or ask a study doubt or calculation. For example: "why is shear force zero where bending moment is max?", "find the deflection of a 4 m simply supported beam, w = 10 kN/m, EI = 2×10⁴ kN·m²", "BEE exam moved to 9 Jan", "add Geotech assignment due Monday 10 am", "remind me at 7 pm to submit the journal", "are today's notes compiled?", "what's left today?".</div>
+    ${!localReady() && A && A.localStatus ? `<div class="w" style="font-size:12.5px;color:var(--dim)">No internet in college? Questions wait and are sent later. For answers without internet, download the offline AI in Settings.</div>` : ''}
     <div id="chatBox" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="inrow" style="display:flex;gap:8px"><input id="askIn" placeholder="Type here…" onkeydown="if(event.key==='Enter'){askAssistant(this.value); this.value=''}">
       <button class="pill white" style="flex:none" onclick="askAssistant($('#askIn').value); $('#askIn').value=''">Send</button></div>`);
@@ -1368,9 +1728,12 @@ function renderAssist() {
     : m.role === 'note' ? `<div class="w" style="text-align:center">${esc(m.text)}</div>`
     : m.live && !m.text ? '' : `<div style="align-self:flex-start;background:var(--s2);border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:92%;line-height:1.5">${md(m.text)}${m.live ? '<span class="caret">▍</span>' : ''}
         ${m.calc || m.model === 'smart' ? `<div style="font-size:12px;color:var(--dim);margin-top:6px">${m.calc ? 'Calculated with code ✓ · ' : ''}${m.model === 'smart' ? 'Flash' : 'Lite'}</div>` : ''}
+        ${m.exact ? `<div style="font-size:12px;color:var(--dim);margin-top:6px">From your app data ✓</div>` : m.note ? `<div style="font-size:12px;color:var(--dim);margin-top:6px">Checked note ✓</div>` : ''}
+        ${m.local && !m.live ? `<div style="font-size:12px;color:var(--dim);margin-top:6px">Offline AI${m.unchecked ? ' · small AI, can be wrong. Check before you write it in an exam.' : ''}</div>` : ''}
+        ${m.later ? `<button class="pill sm" style="margin-top:8px" onclick="askLater(${chat.indexOf(m)})">Ask Gemini ${isOnline() ? 'too' : 'when online'}</button>` : ''}
         ${(m.actions||[]).length ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${m.actions.map(a => `<div style="font-size:13px;color:var(--muted)">✓ ${esc(a)}</div>`).join('')}</div>` : ''}
         ${m.undo && undoSnap ? `<button class="pill sm" style="margin-top:8px" onclick="undoAssist()">Undo</button>` : ''}</div>`).join('')
-    + (chatBusy && !(chat.find(m => m.live) || {}).text ? `<div class="w">Thinking…</div>` : '');
+    + (chatBusy && !(chat.find(m => m.live) || {}).text ? `<div class="w">${(chat.find(m => m.live) || {}).local ? 'Thinking on your phone… the first answer can take a minute.' : 'Thinking…'}</div>` : '');
   const sb = $('#sheetBody'); if (sb && chatBusy) sb.scrollTop = sb.scrollHeight;
 }
 /* tiny markdown: **bold**, `code`, lists and line breaks */
@@ -1991,10 +2354,11 @@ function renderSettings() {
       <button class="sw ${st.focusDnd?'on':''}" onclick="if(A && !A.dndOk()){A.askDnd(); return;} set().focusDnd=!set().focusDnd; save(); render()"></button></div>
   </div>
   <div class="label">Assistant (Gemini)</div><div class="group">
-    <div class="item"><div class="tx"><b>Speed</b><span>${{auto:'Auto: Lite for app things, Flash for doubts', fast:'Always Lite: fastest', smart:'Always Flash: best for doubts'}[st.aiMode || 'auto']}</span></div><select class="sm" onchange="set().aiMode=this.value; save(true); render()">${[['auto','Auto'],['fast','Fast'],['smart','Smart']].map(([v,l]) => `<option value="${v}" ${(st.aiMode||'auto')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="item"><div class="tx"><b>Speed</b><span>${{auto:'Auto: Lite for app things, Flash for doubts', fast:'Always Lite: fastest', smart:'Always Flash: best for doubts', offline:'Always the offline AI'}[st.aiMode || 'auto']}</span></div><select class="sm" onchange="set().aiMode=this.value; save(true); render()">${[['auto','Auto'],['fast','Fast'],['smart','Smart'], ...(localReady() || st.aiMode === 'offline' ? [['offline','Offline']] : [])].map(([v,l]) => `<option value="${v}" ${(st.aiMode||'auto')===v?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="item" style="flex-direction:column;align-items:stretch;gap:10px"><div class="tx"><b>Gemini API key</b><span>${st.geminiKey ? 'Saved on this phone only' : 'Free from aistudio.google.com → Get API key. Paste it here once.'}</span></div>
       <input type="password" autocomplete="off" placeholder="${st.geminiKey ? '••••••••  (paste a new key to replace)' : 'Paste your key'}" onchange="if(this.value.trim()){set().geminiKey=this.value.trim(); save(true); this.value=''; toast('Key saved'); render()}"></div>
     ${st.geminiKey ? `<button class="item" onclick="set().geminiKey=''; save(true); render()"><div class="tx"><b style="color:var(--red)">Remove key</b></div></button>` : `<button class="item" onclick="A && A.openUrl('https://aistudio.google.com/apikey')"><div class="tx"><b>Get a free key</b><span>Opens Google AI Studio</span></div>${IC.chev}</button>`}
+    ${A && A.localStatus ? `<div id="localBox">${localCard()}</div>` : ''}
   </div>
   <div class="label">Claude study page</div><div class="group">
     <div class="item"><div class="tx"><b>Link code</b><span class="num" style="letter-spacing:.08em;color:#fff">${A ? esc(A.secret()) : '—'}</span><span>Paste this once on the study page</span></div>
@@ -2083,7 +2447,7 @@ window.onAndroidBack = () => {
   if (tab !== 'today') { openTab('today'); return true; }
   return false;
 };
-window.onAppResume = () => { if (!S) return; pullPhone(); checkUpdate(); laptopSync(); if (!$('#sheet').classList.contains('show')) render(); };
+window.onAppResume = () => { if (!S) return; pullPhone(); checkUpdate(); laptopSync(); setTimeout(flushQueue, 1500); if (!$('#sheet').classList.contains('show')) render(); };
 
 /* ---------------- updates ---------------- */
 const UPDATE_URL = 'https://raw.githubusercontent.com/ndsarode17-ctrl/ndsarode-apps/main/latest.json';
@@ -2110,6 +2474,7 @@ function updateCard() {
 /* ---------------- start ---------------- */
 load(); pullPhone(); save(true); render(); checkUpdate(); startLaptopSync();
 window.appReady = true;
+setTimeout(flushQueue, 2500);
 try { const js = A && A.ready(); if (js) eval(js); } catch(e) {}
 </script>
 </body>
