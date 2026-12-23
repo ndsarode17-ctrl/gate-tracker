@@ -1308,7 +1308,7 @@ function offlineRequest(text) {
   let system;
   if (doubt) { const b = syllabusBit(text);
     system = `You are a tutor for a second-year Civil Engineering student in India. Use simple English. Explain only the idea, in under 110 words: what it is, why it happens, where it is used. Do NOT write any formula, equation, symbol or number; the app adds checked formulas itself. End with one line: Key words: and 3 words. Only state facts you are certain of. If you are not certain, say "I am not sure" and stop.${b ? `\nCollege syllabus for this topic: ${b}` : ''}`;
-  } else system = `You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know.${change ? ` To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from "Plan by date". Times are 24-hour HH:MM: 7 pm is 19:00.
+  } else system = `You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.${change ? ` To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from "Plan by date". Times are 24-hour HH:MM: 7 pm is 19:00.
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.` : ''}\n\nFACTS\n${offlineFacts(change)}`;
   return { system, messages:[...hist, { role:'user', text }], tools: change ? TOOLS[0].functionDeclarations.map(lowerTypes).map(f => { if (f.parameters && f.parameters.properties.days) delete f.parameters.properties.days; return f; }) : [], maxTokens: doubt ? 350 : 300 };
 }
@@ -1474,6 +1474,7 @@ function theoryAnswer(said, text) {
 }
 const SAY_DONE = /\b(i('ve| have)|has been|have been|is now|are now|successfully|done[.!]|okay,|ok,)\b.*\b(add|added|set|chang|mark|mov|delet|remov|updat|creat|turn|cancel)|\b(added|marked|moved|deleted|removed|updated|created) (the|your|a|an|it)\b/i;
 function checkAnswer(said, text) {
+  for (const m of text.matchAll(/(\d+)\s*(%|percent)/gi)) if (!said.includes(m[1])) return false;   // ignored part of the question
   const facts = offlineFacts(false) + ' ' + text, have = new Set((facts.match(/\d+/g) || []).map(Number)), low = facts.toLowerCase();
   // 12-hour times are compared as 24-hour ones
   let ans = said.replace(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/gi, (_, h, m, x) => { const v = pad(+h % 12 + (/^p/i.test(x) ? 12 : 0)) + ':' + (m || '00'); return low.includes(v) ? ' ' : ' 98765 '; });
@@ -1500,6 +1501,8 @@ function attendanceAnswer(q, subj) {
     if (!n || (!miss && !/\battend|\bgo\b/.test(q))) return '';
     return `${now} If you ${miss ? 'miss' : 'attend'} ${les(n)}${d && !c ? ' on ' + nice(d) : ''}, it becomes **${pc(y + (miss ? 0 : n), held + n)}**.${note}`;
   }
+  if (/\b(miss|bunk|skip|leave)\b/.test(q) && dateIn(q)) { const d = dateIn(q), n = next.filter(x => x === d).length;
+    return n ? `${now} If you miss all ${les(n)} on ${nice(d)}, it becomes **${pc(y, held + n)}**, ${y * 100 >= p * (held + n) ? `still ${p}% or more` : `below ${p}%`}.${note}` : `There are no lectures left to attend on ${nice(d)}.`; }
   if (/\b(miss|bunk|skip|leave)\b/.test(q)) {
     const n = Math.max(0, Math.floor(y * 100 / p - held + 1e-9));
     return y * 100 < p * held ? `${now} That is already below ${p}%, so you can't miss any right now.${note}` : `${now} You can miss **${les(n)}** in a row and stay at ${p}% or more.${note}`;
@@ -1515,20 +1518,74 @@ function attendanceAnswer(q, subj) {
   // anything more than "what is my attendance" is not answered with half an answer
   return /\b(why|compare|which|last|yesterday|week|month|when|who|lowest|highest|each)\b/.test(q) ? '' : now + note;
 }
+/* The shortcut may answer only what it fully understands: every word of the question must be in this list
+   (or be a subject, date, time or number). Otherwise the whole question goes to the AI. Two questions in one
+   message are answered separately, and only if both can be. */
+const KNOWN = new Set(`a an the my me i im i'm am is are was be will it its it's do does did have has had get got there any some of on in at to for from by with and or so please hey hi ok tell show give say can could should would whats what's what when whens when's where wheres where's which who whos who's how much many long time day days hour hours
+now right current currently going next first last upcoming today todays today's yesterday tonight tomorrow tomorrows tomorrow's day after
+lecture lectures class classes practical practicals period room timetable schedule college teacher teaches teach teaching sir professor prof takes
+attendance percent percentage cent per count total overall till until reach need needed must attend attended attending miss missing bunk bunked skip skipping leave if become daily stay above keep more row still maintain
+there go take free lunch tea break breaks over ends did were been week this pending
+exam exams test tests cce cces bee backlog end sem semester date dates all list left pending remaining anything target targets start starts begin`.split(/\s+/));
+function understands(part) {
+  let q = part.toLowerCase().replace(/[’`]/g, "'");
+  for (const r of Object.values(SUBJ_WORDS)) q = q.replace(new RegExp(r.source, 'gi'), ' ');
+  q = q.replace(/\b(structural|analysis|engineering|engg|geomatics|geotechnical|mental|studies|business|cyber|security|software|techniques?|ing|nical|ring|ying|structures?)\b/g, ' ').replace(DATE_WORDS, ' ').replace(TIME_WORDS, ' ');
+  const unknown = (q.match(/[a-z][a-z']*/g) || []).filter(w => !KNOWN.has(w));
+  const nums = q.match(/\d+(\.\d+)?/g) || [];
+  if (nums.length > 1 || (nums.length && !/\battendance\b|\bbunk|%|percent/.test(part.toLowerCase()))) return false;   // a number the shortcut would ignore
+  return !unknown.length;
+}
 function factAnswer(text) {
+  const parts = text.split(/[?\n]+|\band also\b/i).map(x => x.trim()).filter(x => /[a-z]/i.test(x)), out = [];
+  for (let i = 0; i < parts.length; i++) {
+    let q = parts[i];
+    if (i && /attendance/i.test(text) && !/attendance/i.test(q) && /%|percent/i.test(q)) q += ' attendance';
+    if (!understands(q)) return '';
+    const a = factOne(q); if (!a) return '';
+    if (!out.includes(a)) out.push(a);
+  }
+  return out.filter((a, i) => !out.some((b, j) => j !== i && b.startsWith(a.replace(/\.$/, '')))).join('\n\n');
+}
+function factOne(text) {
   const q = text.toLowerCase().replace(/[?!.]+$/, '').trim(), t = todayStr(), now = new Date(), nowM = now.getHours()*60 + now.getMinutes();
   if (isDoubt(text) && !/\b(lecture|class|room|cce|exam|practical|teach\w*|days)\b/.test(q)) return '';
   if (/^(add|set|change|move|mark|remind|delete|remove|i |cancel|turn|block|limit|tomorrow is|today is)/.test(q) && !/^i (have|need)/.test(q)) return '';
   const say = l => `**${l.name}${l.prac ? ' practical' : ''}**, ${clock12(l.s)}–${clock12(l.e)}${l.room ? ', room ' + l.room : ''}${l.teacher ? ', ' + l.teacher : ''}`;
   const subj = Object.keys(SUBJ_WORDS).find(k => SUBJ_WORDS[k].test(q)), upcoming = f => { for (let i = 0; i < 15; i++) { const d = addDays(t, i), l = lecturesOn(d).find(l => (i || toMin(l.e) > nowM) && f(l, i)); if (l) return [d, l]; } return null; };
   const when = d => d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d), days = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+  const d0 = dateIn(text), wk = /\bthis week\b/.test(q), cnt = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // lunch and tea
+  if (/\blunch\b|\btea\b/.test(q) && !/\bafter\b|\bbefore\b/.test(q)) return 'Lunch is 12:00–12:45 pm and tea break is 2:45–3:00 pm.';
+  // attended or missed on a day, or this week
+  if (/\b(did|have i|were)\b.*\b(attend|attended|miss|missed|bunked?|skip|skipped)\b/.test(q) && (d0 && d0 <= t || wk) && !/%|percent|\bif\b/.test(q)) {
+    const from = wk ? weekStart(t) : d0, l = []; for (let d = from; d <= (wk ? t : d0); d = addDays(d, 1)) for (const x of lecturesOn(d)) if (!subj || x.code === subj) l.push([d, x, attOf(d, x.s)]);
+    const y = l.filter(x => x[2] === 'y'), n = l.filter(x => x[2] === 'n'), o = l.filter(x => !x[2] && (x[0] < t || toMin(x[1].e) <= nowM)).length;
+    return `${wk ? 'This week' : when(d0)}: attended **${y.length}**, missed **${n.length}**${o ? `, not marked ${o}` : ''}.${y.length ? `\nAttended: ${y.map(x => x[1].name).join(', ')}.` : ''}${n.length ? `\nMissed: ${n.map(x => x[1].name).join(', ')}.` : ''}`;
+  }
   if (/\battendance\b|\bbunk/.test(q)) return attendanceAnswer(q, subj);
+  if (/\b(did|were|was)\b/.test(q)) return '';   // other questions about the past
+  if (/\bbee\b/.test(q) && /\b(left|pending|remaining)\b/.test(q) && !/\bexam|days?\b/.test(q)) { const u = beePhase(t) && beeCurrent(t); return u ? `Now in BEE: **${u.name}**, finish by ${nice(beeLast(u))}. Steps left:\n${u.steps.filter(x => !beeTick(u, x)).map(x => '- ' + x[1]).join('\n')}` : ''; }
+  // when does college start or end, first / last lecture, free time, after lunch
+  const cd = d0 || (/\bcollege\b.*\b(start|begin|end|over)/.test(q) ? t : '');
+  if (cd && /\b(college|class|classes|lecture|lectures)\b/.test(q) && /\b(start|starts|begin|end|ends|over|first|last)\b/.test(q)) { const l = lecturesOn(cd); if (!l.length) return `${when(cd)}: no lectures.`;
+    return /\b(end|ends|over|last)\b/.test(q) ? `${when(cd)} college ends at **${clock12(l[l.length-1].e)}**. Last: ${say(l[l.length-1])}.` : `${when(cd)} college starts at **${clock12(l[0].s)}**. First: ${say(l[0])}.`; }
+  if (/\b(first|last)\b/.test(q) && !/\b(exam|test|cce)s?\b/.test(q)) return '';
+  if (/\bfree\b/.test(q)) { const d = d0 || t, l = lecturesOn(d); if (!l.length) return `${when(d)}: no lectures, so the whole day is free.`;
+    const gaps = []; let at = 600; for (const x of l.map(x => [toMin(x.s), toMin(x.e)]).concat([[1020, 1020]])) { let a = at; const cut = [[720, 765], [885, 900]]; for (const [cs, ce] of cut) if (a >= cs && a < ce) a = ce; let b = x[0]; for (const [cs, ce] of cut) if (b > cs && b <= ce) b = cs; if (b - a >= 15) gaps.push([a, b]); at = Math.max(at, x[1]); }
+    const c = m => clock12(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); return gaps.length ? `${when(d)}, free between 10 am and 5 pm: ${gaps.map(([a, b]) => `**${c(a)}–${c(b)}**`).join(', ')}, plus the breaks.` : `${when(d)}: no free lecture between 10 am and 5 pm, only the breaks.`; }
+  if (/\bafter lunch\b/.test(q)) { const d = d0 || t, l = lecturesOn(d).filter(x => toMin(x.s) >= 765); return l.length ? `${when(d)} after lunch:\n${l.map(x => '- ' + say(x)).join('\n')}` : `${when(d)}: nothing after lunch.`; }
+  if (/\bafter\b/.test(q) && !/day after/.test(q)) return '';
+  if (wk) { const l = []; if (!/\b(lecture|class|practical)/.test(q) || !/how many/.test(q)) return ''; for (let d = weekStart(t), i = 0; i < 7; i++, d = addDays(d, 1)) l.push(...lecturesOn(d).filter(x => (!subj || x.code === subj) && (!/practical/.test(q) || x.prac)));
+    return `**${l.length}** ${/practical/.test(q) ? 'practicals' : 'lectures'} this week (Monday to Sunday)${subj ? ' for this subject' : ''}${/practical/.test(q) ? '' : ', practicals included'}.`; }
   if (/\b(cce|test|exam)s?\b/.test(q) && /\b(when|next|how many|days|dates?|which|upcoming|left|all)\b/.test(q)) {
     if (/\bbee\b|backlog/.test(q)) return `The BEE exam is on **${nice(set().beeExam)}**, ${days(diffDays(t, set().beeExam))}.`;
     if (/end.?sem/.test(q)) return `End-sem exams are from **${nice(set().examStart)}** to **${nice(set().examEnd)}**.`;
+    if (/\bexams?\b/.test(q) && !/cce|test/.test(q) && !subj) { const l = [[set().beeExam, 'BEE backlog exam'], [set().examStart, 'End-sem exams start']].concat((S.deadlines || []).filter(x => x.type === 'test' && !x.done).map(x => [x.due, x.what])).filter(x => x[0] >= t).sort((a,b) => a[0] < b[0] ? -1 : 1);
+      if (!l.length) return ''; return /\ball\b|dates|exams|how many|list/.test(q) ? l.map(x => `- ${x[1]}: ${nice(x[0])}`).join('\n') : `**${l[0][1]}** is first, on **${nice(l[0][0])}**, ${days(diffDays(t, l[0][0]))}.`; }
     const map = { GTE:'GEO', ICS:'CYB' }, k = subj ? map[subj] || subj : '', l = (S.deadlines || []).filter(x => x.type === 'test' && !x.done && x.due >= t && (!k || x.subject === k)).sort((a,b) => a.due < b.due ? -1 : 1);
     if (!l.length) return subj || /cce|test/.test(q) ? 'There is no such test saved in the app.' : '';
-    return /\ball\b|dates|list|tests\b|cces\b/.test(q) ? l.map(x => `- ${x.what}: ${nice(x.due)}`).join('\n') : `**${l[0].what}** is on **${nice(l[0].due)}**${l[0].time ? ' at ' + clock12(l[0].time) : ''}, ${days(diffDays(t, l[0].due))}.`;
+    return /\ball\b|dates|list|tests\b|cces\b|how many (cce|test)/.test(q) ? (/how many/.test(q) ? `**${l.length}** left:\n` : '') + l.map(x => `- ${x.what}: ${nice(x.due)}`).join('\n') : `**${l[0].what}** is on **${nice(l[0].due)}**${l[0].time ? ' at ' + clock12(l[0].time) : ''}, ${days(diffDays(t, l[0].due))}.`;
   }
   if (/\b(what('?s| is)?|anything) (is )?(left|pending|remaining)\b/.test(q)) { const h = habits(t), n = { lecture:`study time (${studyTarget(t)} of ${set().targetMin} min)`, notes:'notes check-in', bee:'one BEE step', revision:'revision', maths:'maths practice' }, l = Object.keys(h).filter(k => !h[k]).map(k => n[k]);
     return l.length ? `Left today: ${l.join(', ')}.` : 'All of today\'s targets are done.'; }
@@ -1540,7 +1597,7 @@ function factAnswer(text) {
   const d = dateIn(text), prac = /practical/.test(q);
   if (/\bnext\b/.test(q) && !d) { const n = upcoming((l, i) => (i || toMin(l.s) > nowM) && (!subj || l.code === subj) && (!prac || l.prac)); return n ? `${when(n[0])}: ${say(n[1])}.` : 'No lecture found in the next 2 weeks.'; }
   if (d) { const at = timeIn(text), l = lecturesOn(d).filter(l => (!subj || l.code === subj) && (!prac || l.prac) && (!at || (toMin(l.s) <= toMin(at) && toMin(at) < toMin(l.e))));
-    return l.length ? `${when(d)}:\n${l.map(x => '- ' + say(x)).join('\n')}` : `${when(d)}: no ${prac ? 'practical' : 'lecture'}${subj ? ' for that subject' : ''}${at ? ' at that time' : ''}.`; }
+    return l.length ? `${when(d)}${/how many/.test(q) ? `, **${cnt(l.length, prac ? 'practical' : 'lecture')}**` : ''}:\n${l.map(x => '- ' + say(x)).join('\n')}` : `${when(d)}: no ${prac ? 'practical' : 'lecture'}${subj ? ' for that subject' : ''}${at ? ' at that time' : ''}.`; }
   if (subj && /\b(when|room|where|which)\b/.test(q)) { const n = upcoming(l => l.code === subj && (!prac || l.prac)); return n ? `${when(n[0])}: ${say(n[1])}.` : ''; }
   return '';
 }
@@ -1675,6 +1732,11 @@ async function askAssistant(text, opt) {
     const f = formulasFor(text);
     chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the small AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
     const m = chat[chat.length-1]; if (key) queueAsk(text, isOnline() ? 'Saved. Tap Auto speed in Settings to use Gemini now.' : 'Saved. Gemini will solve it with a calculator when you are online.'); else renderAssist();
+    return m;
+  }
+  if (!opt.queued && !opt.gemini && (mode === 'offline' || !key || !isOnline()) && !isDoubt(text) && !CHANGES.test(text) && /\b(how (many|much|long|often)|least|most|lowest|highest|longest|busiest|compare|total|average|count|enough)\b/i.test(text)) {
+    chat.push({ role:'user', text }, { role:'model', text:'I can\'t work this one out reliably offline, so I won\'t guess.' });
+    const m = chat[chat.length-1]; if (key && !isOnline()) queueAsk(text, 'Saved. Gemini will answer when you are online.'); else renderAssist();
     return m;
   }
   if (!key && !local) { openTab('settings'); toast('Add your Gemini key or download the offline AI first'); return null; }
