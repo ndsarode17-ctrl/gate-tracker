@@ -38,3 +38,6 @@ Until beeExam (beePhase) the notes check-in is off: habits() has `bee` instead o
 - tools/aitest: runs LocalLlm.kt on a computer with litertlm-jvm (Java 25, gradle 9.2; copy LocalLlm.kt to gen/ and the model to model.litertlm). Use a temporary branch so no release is published.
 - Build: AGP 8.13, Gradle 8.13, Kotlin 2.2.21, arm64 only.
 - Surveying CCE Division B dates are added once (S.cceSur).
+
+## Ask: no half answers (23 Dec 2026)
+factAnswer() may answer only if understands() knows every word of the question (KNOWN + subjects, dates, times); otherwise the whole question goes on to the AI. attendanceAnswer() does targets, what-ifs, bunking, per subject. The small AI never counts or compares; missingPart() names anything asked that the app has no data on. After any change to these, run tools/tests/ask_shortcuts.py and read every answer (does it answer the WHOLE question?). Add each wrong answer the user reports to that list.
