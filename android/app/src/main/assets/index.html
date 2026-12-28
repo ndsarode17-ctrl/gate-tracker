@@ -278,6 +278,7 @@
 <div id="imgView" onclick="this.classList.remove('show')"><img alt=""></div>
 
 <script src="knowledge.js"></script>
+<script src="knowledge2.js"></script>
 <script src="sync.js"></script>
 <script>
 'use strict';
@@ -1305,15 +1306,17 @@ function syllabusBit(text) {
   return best[0];
 }
 function offlineRequest(text) {
-  const doubt = isDoubt(text), change = !doubt && canChange(text);
+  const general = isGeneral(text) || isDoubt(text) && !DOUBT_STRONG.test(text) && !noteHit(text), doubt = isDoubt(text) || general, change = !doubt && canChange(text);
   const hist = chat.filter(m => m.role !== 'note' && m.text && !m.live).slice(-5, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text.slice(0, 500) }));
   while (hist.length && hist[0].role !== 'user') hist.shift();
   let system;
-  if (doubt) { const b = syllabusBit(text);
-    system = `You are a tutor for a second-year Civil Engineering student in India. Use simple English. Explain only the idea, in under 110 words: what it is, why it happens, where it is used. Do NOT write any formula, equation, symbol or number; the app adds checked formulas itself. End with one line: Key words: and 3 words. Only state facts you are certain of. If you are not certain, say "I am not sure" and stop.${b ? `\nCollege syllabus for this topic: ${b}` : ''}`;
+  if (doubt) {
+    const prev = (chat.filter(m => m.role === 'user').slice(-2, -1)[0] || {}).text || '', short = !noteHit(text) && text.split(/\s+/).length < 8;   // "explain more": look at the question before it too
+    const about = short && prev && !dayTalk(prev) ? prev + ' ' + text : text, b = general ? '' : syllabusBit(about), near = general && !short ? [] : nearNotes(about, 3);
+    system = `You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words${general ? '.' : ': what it is, how it works or why it happens, and where it is used.'} No greeting. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.${general ? '' : ' End with one line: Key words: and 3 words.'}${near.length ? `\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n${near.map(x => '- ' + x).join('\n')}` : ''}${b ? `\n\nCollege syllabus for this topic: ${b}` : ''}`;
   } else system = `You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.${change ? ` To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from "Plan by date". Times are 24-hour HH:MM: 7 pm is 19:00.
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.` : ''}\n\nFACTS\n${offlineFacts(change)}`;
-  return { system, messages:[...hist, { role:'user', text }], tools: change ? TOOLS[0].functionDeclarations.map(lowerTypes).map(f => { if (f.parameters && f.parameters.properties.days) delete f.parameters.properties.days; return f; }) : [], maxTokens: doubt ? 350 : 300 };
+  return { system, messages:[...hist, { role:'user', text }], tools: change ? TOOLS[0].functionDeclarations.map(lowerTypes).map(f => { if (f.parameters && f.parameters.properties.days) delete f.parameters.properties.days; return f; }) : [], maxTokens: doubt ? 600 : 300 };
 }
 function callLocal(text, onChunk) {
   return new Promise(res => { const id = uid(); pendingAI[id] = (code, body) => { delete chunkAI[id]; res({ code, body }); }; chunkAI[id] = onChunk; A.localAsk(id, JSON.stringify(offlineRequest(text))); });
@@ -1470,7 +1473,38 @@ function isQuestion(text) {
   if (!q) return false;
   return !new RegExp('[,.;?!]\\s*(?:please |pls |then |and |so |just |if (?:yes|not|no),? )*' + VERB + '\\b').test(t);
 }
-const canChange = t => !isQuestion(t) && CHANGES.test(t);
+const ALL_NOTES = NOTES.concat(NOTES2, NOTES3);
+const noteHit = t => { const q = t.toLowerCase().replace(/[’`]/g, "'").trim(); for (const n of ALL_NOTES) { const m = q.match(new RegExp(n[0], 'i')); if (m && m[0]) return m; } return null; };
+// words that make a message about the user's day, not about a study topic
+const DAYISH = /\b(lectures?|class(es)?|classroom|room|practicals?|attend\w*|missed|bunk\w*|timetable|schedule|deadlines?|remind\w*|assignments?|submission|submit|journal|videos?|exams?|cces?|unit test|marks|due|teach\w*|sir|holiday|streak|parachutes?|instagram|youtube|whatsapp|snapchat|notes|revis\w*|syllabus|finish\w*|done|complete[ds]?|watched|moved)\b/i;
+const dayTalk = t => DAYISH.test(t) || ABOUT_APP.test(t) || (t.match(DATE_WORDS) || []).length > 0 || (t.match(TIME_WORDS) || []).length > 0 || /^when('?s| is| are)\b/i.test(t.trim());
+// only the name of a topic: "dumpy level surveying", "liquid limit", "change point"
+const bareTopic = t => { const m = t.trim().split(/\s+/).length <= 7 && !dayTalk(t) && noteHit(t); return !!m && (m.index === 0 || !new RegExp('^(?:please )?' + VERB + '\\b', 'i').test(t.trim())) && !/\b(i|my|minutes?|hours?)\b/i.test(t); };
+const isTopic = t => (isQuestion(t) || !CHANGES.test(t) || bareTopic(t)) && !dayTalk(t) && !!noteHit(t);
+// anything else that is not about the app or the user's day: the offline AI answers from its general knowledge
+const isGeneral = t => { const q = t.toLowerCase().replace(/[’`]/g, "'").trim().replace(/\b(tell|give|show|help|teach) me\b|\bi (want|need) to (know|learn|understand)\b|\bi (don't|do not|can't) understand\b|^(can|could) (i|you)\b/g, ' ');
+  return !isDoubt(t) && !canChange(t) && !dayTalk(q) && !APP_TALK.test(q) && !/\b(i|i'm|me|my|mine|we|our|hours?|study|studied|progress|score|targets?|next|now|free|pending|remaining|college|semester|sem|bee|gate)\b/.test(q) && !/^\W*(hi|hii+|hey|hello|yo|ok|okay|thanks?|thank you|good (morning|night|evening|afternoon)|yes|no|bye|cool|nice)\b[\s!.]*$/.test(q) && /[a-z]{3}/.test(q); };
+const canChange = t => !isQuestion(t) && CHANGES.test(t) && !bareTopic(t);
+// "dumppy levle" -> "dumpy level": only when the question matches no note as typed and one after fixing
+let VOCAB = null;
+function typoDist(a, b) { const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] !== b[j-1])); if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); }
+  return d[a.length][b.length]; }
+function fixTypos(text) {
+  const hit = !!noteHit(text); if (hit && noteFor(text) || dayTalk(text) || canChange(text) || ABOUT_APP.test(text)) return text;
+  if (!VOCAB) { VOCAB = new Map(); for (const w of PLAIN) if (w.length > 4) VOCAB.set(w, 1); for (const n of ALL_NOTES) for (const w of (n[0].replace(/\\b|\\B/g, ' ') + ' ' + n[1] + ' ' + n[2]).toLowerCase().match(/[a-z]{5,}/g) || []) VOCAB.set(w, (VOCAB.get(w) || 0) + 1); }
+  const out = text.replace(/[A-Za-z]{5,}/g, w0 => { const w = w0.toLowerCase(); if (VOCAB.has(w) || PLAIN.has(w) || VOCAB.has(w.replace(/s$/, ''))) return w0;
+    let best = '', bd = w.length >= 9 ? 3 : 2, bn = 0; for (const [v, n] of VOCAB) { if (v[0] !== w[0] || Math.abs(v.length - w.length) > 2) continue; const d = typoDist(w, v); if (d < bd || d === bd && best && n > bn) { best = v; bd = d; bn = n; } }
+    return best || w0; });
+  return out !== text && (hit ? noteFor(out) : noteHit(out)) ? out : text;
+}
+// the checked notes closest to a question, for the offline AI to lean on
+function nearNotes(text, n) {
+  const q = text.toLowerCase().replace(/[’`]/g, "'"), words = [...new Set(q.match(/[a-z]{4,}/g) || [])].filter(w => !PLAIN.has(w)).map(w => w.replace(/(ations?|ings?|ed|es|s)$/, ''));
+  return ALL_NOTES.map(x => { const m = q.match(new RegExp(x[0], 'i')), body = (x[1] + ' ' + x[2]).toLowerCase();
+    return [x, (m && m[0] ? 20 + m[0].length : 0) + words.reduce((a, w) => a + (w.length > 3 && new RegExp('\\b' + w).test(body) ? w.length : 0), 0)]; })
+    .filter(x => x[1] >= 9).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0][1]);
+}
 /* Gemini may change only what the user said: values must come from the last few messages */
 const NUM_SAID = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety|half|quarter|hour|noon|midnight)\b/i;
 const WHEN_SAID = t => (t.match(DATE_WORDS) || []).length > 0 || /\d|\b(next|this|coming) (week|month|sun|mon|tue|wed|thu|fri|sat)|\bday after\b|\b(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\b|week|month/i.test(t);
@@ -1550,7 +1584,7 @@ function noteFor(q0) {
   const q = q0.toLowerCase().replace(/[’`]/g, "'").trim(); if (/\b(derive|derivation|prove|proof|numericals?|solve|calculate|draw|diagram of)\b/.test(q)) return '';
   // the thing asked about usually comes first ("slip in induction motor"): earliest topic word wins, then the longer match
   let best = null, at = 1e9, len = 0;
-  for (const n of NOTES.concat(NOTES2)) { const m = q.match(new RegExp(n[0], 'i')); if (!m) continue;
+  for (const n of ALL_NOTES) { const m = q.match(new RegExp(n[0], 'i')); if (!m) continue;
     let i = -1, l = 0; for (const w of m[0].matchAll(/[a-z0-9:*'-]+/g)) if (!PLAIN.has(w[0])) { if (i < 0) i = m.index + w.index; l += w[0].length; }
     if (i < 0) { i = m.index; l = 1; }
     l += m[0].length / 100;
@@ -1568,11 +1602,12 @@ function noteFor(q0) {
     const ok = { advantage:/advantage|better|saves|good/, disadvantage:/disadvantage|but|not /, limitation:/limit|not |only|but/, assumption:/assum/, application:/used|uses|suit|\(/, use:/used|uses|for |suit/, type:/types?\b/, kind:/types?\b/, step:/step|first|then/, procedure:/step|first|then/, example:/like|example|\(/, factor:/factor|depend/, difference:/[.;:].*[.;:]/, formula:/=/, why:/because|so |never|reduce/, importance:/important|used|because/, better:/better|more|less/ }[k];
     if (ok && !ok.test(all)) return ''; }
   if (/\b(difference|compare|vs|versus|distinguish)\b/.test(q) && !/ and | vs |versus|between/.test(best.m) && !/\|/.test(best[0]) ) return '';
-  return `${best[1]}${f.length ? '\n\n**Formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}\n\n**Key words:** ${best[2]}`;
+  return `${best[3] ? `GATE topic · ${best[3].slice(6)}\n\n` : ''}${best[1]}${f.length ? '\n\n**Formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}\n\n**Key words:** ${best[2]}`;
 }
 const formulasFor = q => FORMULAS.filter(([k]) => new RegExp(k, 'i').test(q)).map(x => x[1]).slice(0, 3);
 // a theory answer from the small AI: its own formulas and "formula" lines go out, checked ones come in
 function theoryAnswer(said, text) {
+  said = said.replace(/\n+\W*checked notes?\W*:[\s\S]*$/i, '').replace(/^(hello|hi)( there)?[!,.]\s*(i can help you with that\.\s*|that('s| is) a (very )?(good|great) question[^.!\n]*[.!]\s*)?/i, '');
   const keep = said.split('\n').filter(l => !/[=≈∝∑∫√]|\bformula|\bequation\b.*:|working with units/i.test(l));
   const out = []; for (const l of keep) { if (/^\s*[*-]\s+\S{1,8}\s*:/.test(l) && !/^\s*[*-]\s+\*\*/.test(l)) continue; out.push(l); }   // symbol lists without their formula
   const f = formulasFor(text);
@@ -1754,24 +1789,29 @@ let localPoll = null;
 function localCard() {
   const l = localStatus(true), gb = b => (b / 1e9).toFixed(1) + ' GB', q = (S.askQueue || []).length;
   clearTimeout(localPoll);
-  if (l.state === 'downloading' || l.state === 'paused') localPoll = setTimeout(() => { if (tab === 'settings' && !$('#sheet').classList.contains('show')) { const b = $('#localBox'); if (b) b.innerHTML = localCard(); } }, 2000);
+  if (l.dl) localPoll = setTimeout(() => { if (tab === 'settings' && !$('#sheet').classList.contains('show')) { const b = $('#localBox'); if (b) b.innerHTML = localCard(); } }, 2000);
   const waitQ = q ? `<div class="item"><div class="tx"><b>${q} question${q > 1 ? 's' : ''} waiting</b><span>Sent to Gemini when you are online</span></div><button class="pill ghost sm" onclick="S.askQueue=[]; save(true); render()">Clear</button></div>` : '';
-  if (l.state === 'ready') return `<div class="item"><div class="ic done">${IC.check}</div><div class="tx"><b>Offline AI is ready</b><span>Used when there is no internet. First answer is slow while it loads.</span></div></div>
-    <button class="item" onclick="localRemoveSheet()"><div class="tx"><b style="color:var(--red)">Remove offline AI</b><span>Frees 2.6 GB</span></div></button>${waitQ}`;
-  if (l.state === 'downloading' || l.state === 'paused') { const pc = Math.max(0, Math.floor((l.got || 0) / l.size * 100));
-    return `<div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${l.state === 'paused' ? (l.why === 3 ? 'Waiting for Wi-Fi' : 'Waiting for internet') : 'Downloading offline AI'} · ${pc}%</b><span>${gb(l.got || 0)} of ${gb(l.size)}. It continues in the background.</span></div><div class="bar"><div style="width:${pc}%"></div></div></div>
-      <button class="item" onclick="A.localRemove(); setTimeout(render, 500)"><div class="tx"><b style="color:var(--red)">Cancel download</b></div></button>${waitQ}`; }
-  return `<button class="item" onclick="localSheet()"><div class="tx"><b>Download offline AI</b><span>${l.error ? 'The last download failed. Tap to try again.' : 'Ask without internet. One-time 2.6 GB download.'}</span></div>${IC.chev}</button>${waitQ}`;
+  const d = l.dl, name = m => m === 'big' ? 'Bigger offline AI' : 'Offline AI', upd = d ? `<div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${d.state === 'paused' ? (d.why === 3 ? 'Waiting for Wi-Fi' : 'Waiting for internet') : 'Downloading ' + (d.model === 'big' ? 'the bigger AI' : 'offline AI')} · ${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%</b><span>${gb(d.got || 0)} of ${gb(d.size)}. It continues in the background.${l.state === 'ready' ? ' The one you have works until then.' : ''}</span></div><div class="bar"><div style="width:${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%"></div></div></div>
+      <button class="item" onclick="A.localCancel(); setTimeout(render, 500)"><div class="tx"><b style="color:var(--red)">Cancel download</b></div></button>` : '';
+  if (l.state === 'ready') return `<div class="item"><div class="ic done">${IC.check}</div><div class="tx"><b>${name(l.model)} is ready</b><span>${l.model === 'big' ? 'Gemma 4 E4B' : 'Gemma 4 E2B'}. Used when there is no internet. First answer is slow while it loads.</span></div></div>
+    ${upd}${l.fell ? `<div class="item"><div class="tx"><b>The bigger AI did not run on this phone</b><span>The smaller one is used again.</span></div></div>` : ''}
+    ${!d && l.model !== 'big' && l.canBig ? `<button class="item" onclick="localSheet()"><div class="tx"><b>Get the bigger offline AI</b><span>${l.error ? 'The last download failed. Tap to try again.' : `Better answers, slower. ${gb(l.bigSize)}. It replaces the smaller one.`}</span></div>${IC.chev}</button>` : ''}
+    <button class="item" onclick="localRemoveSheet()"><div class="tx"><b style="color:var(--red)">Remove offline AI</b><span>Frees ${gb(l.used || l.size)}</span></div></button>${waitQ}`;
+  if (d) return upd + waitQ;
+  return `<button class="item" onclick="localSheet()"><div class="tx"><b>Download offline AI</b><span>${l.error ? 'The last download failed. Tap to try again.' : 'Ask without internet. One-time download.'}</span></div>${IC.chev}</button>${waitQ}`;
 }
-function localSheet() {
-  const l = localStatus(true);
-  sheet(`<h2>Offline AI</h2><div class="w">Google's Gemma model runs on your phone, so Ask works in college without internet. It can make the same app changes as Gemini. Timetable, exam and attendance answers come straight from your app data. Theory is short and can be wrong; numericals are saved for Gemini.</div>
-    <div class="w">Needs about 4 GB free space.${l.ram && l.ram < 7e9 ? ' <b style="color:#fff">Your phone has little memory, so it may be slow or fail.</b>' : ''}</div>
+let localPick = '';
+function localSheet(pick) {
+  const l = localStatus(true), has = l.state === 'ready', gb = b => (b / 1e9).toFixed(1) + ' GB'; localPick = pick || (l.canBig ? 'big' : 'small'); const sz = localPick === 'big' ? l.bigSize : l.smallSize;
+  const opt = (k, n, t) => `<button class="item" onclick="localSheet('${k}')"><div class="ic ${localPick === k ? 'done' : ''}">${localPick === k ? IC.check : ''}</div><div class="tx"><b>${n}</b><span>${t}</span></div></button>`;
+  sheet(`<h2>Offline AI</h2><div class="w">Google's Gemma model runs on your phone, so Ask works in college without internet. Timetable, exam and attendance answers come straight from your app data, and common topics from checked notes. Other answers come from the AI and can be wrong; numericals are saved for Gemini.</div>
+    ${has ? '' : (l.canBig ? opt('big', 'Bigger: Gemma 4 E4B', `${gb(l.bigSize)}. Better answers, slower, uses more battery.`) : '') + opt('small', 'Smaller: Gemma 4 E2B', `${gb(l.smallSize)}. Faster, simpler answers.`)}
+    <div class="w">Needs about ${Math.ceil(sz / 1e9 + 1)} GB free space.${has ? ' Your present offline AI keeps working while this one downloads. It is deleted after the bigger one has answered its first question.' : ''}${!l.canBig && l.ram && l.ram < 7e9 ? ' <b style="color:#fff">Your phone has little memory, so it may be slow or fail.</b>' : ''}</div>
     <button class="pill white" onclick="localGet(false)">Download on Wi-Fi</button>
-    <button class="pill" onclick="localGet(true)">Use mobile data too (2.6 GB)</button>`);
+    <button class="pill" onclick="localGet(true)">Use mobile data too (${gb(sz)})</button>`);
 }
-function localGet(m) { const e = A && A.localDownload ? A.localDownload(m) : 'Works in the phone app'; if (e) return toast(e); closeSheet(); openTab('settings'); toast('Download started'); }
-function localRemoveSheet() { sheet(`<h2>Remove offline AI?</h2><div class="w">You would need to download 2.6 GB again to use it.</div><button class="pill red" onclick="A.localRemove(); closeSheet(); setTimeout(render, 600)">Remove</button><button class="pill ghost" onclick="closeSheet()">Keep it</button>`); }
+function localGet(m) { const e = A && A.localDownload ? A.localDownload(localPick, m) : 'Works in the phone app'; if (e) return toast(e); closeSheet(); openTab('settings'); toast('Download started'); }
+function localRemoveSheet() { sheet(`<h2>Remove offline AI?</h2><div class="w">You would need to download it again to use it.</div><button class="pill red" onclick="A.localRemove(); closeSheet(); setTimeout(render, 600)">Remove</button><button class="pill ghost" onclick="closeSheet()">Keep it</button>`); }
 
 let chat = [], chatBusy = false, undoSnap = null, undoAi = '';
 const pendingAI = {};
@@ -1813,7 +1853,9 @@ const DOUBT_STRONG = /\b(explain|derive|derivation|prove|solve|calculate|compute
 const DOUBT_WEAK = /\b(why|how does|how do|what is|what are|difference between|meaning of|define)\b/i;
 const APP_TALK = /\b(lecture|lectures|class|classroom|room|period|practical|attendance|attended|bunk|timetable|today|tomorrow|tonight|this week|next week|plan|schedule|deadline|remind|reminder|due|left|my |notes compiled|limit|parachute|block|bedtime|check.?in|target|timer|exam (date|on|is)|when is)\b/i;
 const ABOUT_APP = /\b(this|the|your|my|our) app\b|\bapp (limits?|block\w*|lock)|screen ?time|parachute|bed ?time|blocked apps?|streak|focus timer|pomodoro|study page|offline ai|laptop guard|gate tracker|nightly summary|\bsync\b/i;
-const isDoubt = t => !ABOUT_APP.test(t) && isDoubt0(t);
+// "remind me at 7 pm to revise bearing capacity" is a request, even though it names a topic
+const isOrder = t => CHANGES.test(t) && !isQuestion(t) && dayTalk(t) && new RegExp('^(?:please |pls )?' + VERB + '\\b', 'i').test(t.trim());
+const isDoubt = t => !ABOUT_APP.test(t) && !isOrder(t) && (isDoubt0(t) || isTopic(t));
 const isDoubt0 = t => DOUBT_STRONG.test(t) || (DOUBT_WEAK.test(t) && !APP_TALK.test(t));
 let noThink = false, noCode = false;
 const aiFail = {};
@@ -1852,19 +1894,20 @@ async function askAssistant(text, opt) {
   if (!A) { toast('Works in the phone app'); return null; }
   const key = !!set().geminiKey, mode = set().aiMode || 'auto', local = localReady();
   const offNow = mode === 'offline' || !key || !isOnline(), direct = !opt.queued && !opt.gemini, change = canChange(text);
+  const typed = text; if (direct) text = fixTypos(text);
   const help = direct ? helpAnswer(text) : '', syl = direct && !help ? syllabusAnswer(text) : '';
   const fact = direct && !change ? factAnswer(text) : '';
   if (!fact && (help || syl)) { chat.push({ role:'user', text }, { role:'model', text: help || syl, src: help ? 'How the app works ✓' : 'From your syllabus ✓' }); renderAssist(); return chat[chat.length-1]; }
   const note = fact ? '' : direct && offNow && !change && !NUMERICAL(text) ? noteFor(text) : '';
-  if (note) { chat.push({ role:'user', text }, { role:'model', text:note, note:true, later:key }); renderAssist(); return chat[chat.length-1]; }
+  if (note) { chat.push({ role:'user', text:typed }, { role:'model', text:(typed !== text ? `I read this as "${text}".\n\n` : '') + note, note:true, later:key }); renderAssist(); return chat[chat.length-1]; }
   if (fact) { chat.push({ role:'user', text }, { role:'model', text:fact, exact:true }); renderAssist(); return chat[chat.length-1]; }
   if (direct && offNow && NUMERICAL(text) && !canChange(text.replace(/\bset\b/gi, ''))) {   // never answered by the small AI
     const f = formulasFor(text);
-    chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the small AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
+    chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the offline AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
     const m = chat[chat.length-1]; if (key) queueAsk(text, isOnline() ? 'Saved. Tap Auto speed in Settings to use Gemini now.' : 'Saved. Gemini will solve it with a calculator when you are online.'); else renderAssist();
     return m;
   }
-  if (direct && offNow && !isDoubt(text) && !change && /\b(how (many|much|long|often)|least|most|lowest|highest|longest|busiest|compare|total|average|count|enough)\b/i.test(text)) {
+  if (direct && offNow && !isDoubt(text) && !isGeneral(text) && !change && /\b(how (many|much|long|often)|least|most|lowest|highest|longest|busiest|compare|total|average|count|enough)\b/i.test(text)) {
     chat.push({ role:'user', text }, { role:'model', text:'I can\'t work this one out reliably offline, so I won\'t guess.' });
     const m = chat[chat.length-1]; if (key && !isOnline()) queueAsk(text, 'Saved. Gemini will answer when you are online.'); else renderAssist();
     return m;
@@ -1910,6 +1953,7 @@ async function askAssistant(text, opt) {
       : code < 0 ? (/timed? ?out/i.test(body || '') ? 'Gemini took too long to answer. Try again.' : 'Could not reach Gemini. Check your internet.') + (body ? ' (' + String(body).slice(0, 80) + ')' : '') : 'Gemini error ' + code + (why ? ': ' + why.slice(0, 120) : '') });
     renderAssist(); return null;
   }
+  if (offline && isGeneral(text)) route = Object.assign({}, route, { doubt:true });
   let parts = [];
   try { parts = JSON.parse(body).candidates[0].content.parts || []; } catch(e) {}
   const calls = isQuestion(text) ? [] : parts.filter(p => p.functionCall), said = parts.filter(p => p.text).map(p => p.text).join('').trim();

@@ -12,7 +12,7 @@ src=open('/home/claude/gate-tracker/tools/audit_ui.py').read(); AUDIT=re.search(
 g=open('/home/claude/test/gen.py').read(); exec(g[g.index('ST='):g.index('async def main')])
 STUB="""(()=>{const D=Date,T=new D(2026,11,24,11,5).getTime();class F extends D{constructor(...a){super(...(a.length?a:[T]))}static now(){return T}};window.Date=F;
 window.ONLINE=false;window.LS='ready';window.CALEV=[];const ANS=%s;let st=localStorage.getItem('gt')||%s;
-const base={load:()=>localStorage.getItem('gt')||st,save:j=>localStorage.setItem('gt',j),online:()=>window.ONLINE,localStatus:()=>JSON.stringify({state:window.LS,size:2588147712,got:900000000,ram:12e9,why:3}),
+const base={load:()=>localStorage.getItem('gt')||st,save:j=>localStorage.setItem('gt',j),online:()=>window.ONLINE,localStatus:()=>JSON.stringify(Object.assign({state:'none',ram:11.6e9,canBig:true,smallSize:2588147712,bigSize:3659530240},{ready:{state:'ready',model:'small',size:2588147712,used:2588147712},big:{state:'ready',model:'big',size:3659530240,used:3659530240},upgrading:{state:'ready',model:'small',used:2588147712,dl:{model:'big',state:'downloading',size:3659530240,got:9e8}},paused:{dl:{model:'big',state:'paused',why:3,size:3659530240,got:9e8}},fell:{state:'ready',model:'small',used:2588147712,fell:true}}[window.LS]||{})),
 localAsk:(id,r)=>{const q=JSON.parse(r).messages.pop().text;const a=ANS[q];window.LAST=q;setTimeout(()=>onGemini(id,a?200:-2,a?JSON.stringify({candidates:[{content:{parts:a}}]}):'no'),30)},
 geminiStream:(id,k,m,b)=>{if(window.GSTUB)return window.GSTUB(id,k,m,b);window.GEM=(window.GEM||[]).concat(JSON.parse(b).contents.pop().parts[0].text);setTimeout(()=>onGemini(id,200,JSON.stringify({candidates:[{content:{parts:[{text:'Gemini says 20 kNm'}]}}]})),30)},
 gemini:(id,k,m,b)=>{window.VREQ=(window.VREQ||[]).concat(b);setTimeout(()=>onGemini(id,VRES[0],VRES[1]),10)},notifyAnswer:(t,x)=>{window.NOTE=t+': '+x},calendarOk:()=>true,calendarEvents:()=>'[]',addDeadlineEvent:(t,d,b,e)=>{window.CALEV.push(t);return 'c'+window.CALEV.length},listApps:()=>JSON.stringify([{pkg:'com.instagram.android',label:'Instagram'}]),aiLimits:()=>'{}',takePomos:()=>'[]',timerState:()=>'{"running":false}',essentialApps:()=>'[]',lectureMinutes:()=>0,versionCode:()=>30,secret:()=>'x',screenTime:()=>'{"days":[],"labels":{}}',hasUsageAccess:()=>true,blockerOn:()=>true,notifOn:()=>true,dndOk:()=>true,ready:()=>''};
@@ -31,7 +31,7 @@ async def main():
     print('queue',await q.evaluate("S.askQueue.map(x=>x.text)"))
     await q.evaluate("closeSheet();ONLINE=true;onBackOnline()"); await q.wait_for_timeout(3000)
     print('after online',await q.evaluate("[S.askQueue.length,window.GEM,window.NOTE]"))
-    for st in ['ready','downloading','paused','none']:
+    for st in ['ready','upgrading','big','fell','paused','none']:
       await q.evaluate("s=>{LS=s;openTab('settings')}",st); print(st,await q.evaluate(AUDIT)); 
       await q.evaluate("document.querySelector('#localBox').scrollIntoView({block:'center'})"); await q.screenshot(path=f'/home/claude/test/set_{st}.png')
     await q.evaluate("localSheet()"); await q.wait_for_timeout(700); await q.screenshot(path='/home/claude/test/sheet.png'); print('sheet',await q.evaluate(AUDIT))

@@ -17,6 +17,7 @@ class AiService : Service() {
     private lateinit var messenger: Messenger
     private var llm: LocalLlm? = null
     private var onGpu = false
+    private var path = ""
     private val main = Handler(Looper.getMainLooper())
     private val quit = Runnable { android.os.Process.killProcess(android.os.Process.myPid()) }
 
@@ -35,9 +36,10 @@ class AiService : Service() {
         }
         try {
             val gpu = d.getBoolean("gpu")
-            if (llm == null || onGpu != gpu) {
+            val model = d.getString("model")!!
+            if (llm == null || onGpu != gpu || path != model) {
                 llm?.close(); llm = null
-                llm = LocalLlm(d.getString("model")!!, gpu, cacheDir.path); onGpu = gpu
+                llm = LocalLlm(model, gpu, cacheDir.path); onGpu = gpu; path = model
             }
             send(LOADED, 0, "")
             val out = llm!!.ask(JSONObject(d.getString("req")!!)) { send(CHUNK, 0, it) }

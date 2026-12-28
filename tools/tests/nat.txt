@@ -60,10 +60,10 @@ what is the cost of a total station|
 history of surveying|
 derive the emf equation of transformer|
 draw sfd and bmd for cantilever|
-what is prestressed concrete|
+what is prestressed concrete|D:GATE topic · Concrete
 what is a mat foundation|D:Combined footing
-what is water cement ratio|
-what is superelevation|
+what is water cement ratio|D:GATE topic · Concrete
+what is superelevation|D:GATE topic · Transportation
 what is bim|
 what is photosynthesis|
 how does theodolite measure vertical angle|
@@ -71,3 +71,19 @@ how to find bearing capacity from spt|
 how is slip calculated|D:Slip
 how do i study for bee|
 is terzaghi theory important for exam|
+Dumpy level surveying|D:A dumpy level
+explain how dumpy level system level|D:A dumpy level
+how does a dumpy level work|D:A dumpy level
+bod and cod|D:GATE topic · Environmental
+simpson's rule|D:GATE topic · Maths
+liquid limit|D:Atterberg
+change point|D:A change point
+why is a dumpy level called dumpy|
+how do volcanoes form|
+dumppy levle|D:I read this as "dumpy level"
+superposition theorm|D:I read this as
+explain bernouli equation|D:I read this as
+what is parrallax|D:I read this as
+what is a plant|
+what is a battery|
+how to stay calm|

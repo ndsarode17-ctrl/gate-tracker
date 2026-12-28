@@ -179,7 +179,8 @@ class MainActivity : Activity() {
         // offline AI
         @JavascriptInterface fun online(): Boolean = OfflineAi.online(c)
         @JavascriptInterface fun localStatus(): String = offline.status()
-        @JavascriptInterface fun localDownload(mobileData: Boolean): String = offline.download(mobileData)
+        @JavascriptInterface fun localDownload(model: String, mobileData: Boolean): String = offline.download(model, mobileData)
+        @JavascriptInterface fun localCancel() { runOnUiThread { offline.cancel() } }
         @JavascriptInterface fun localRemove() { runOnUiThread { offline.remove() } }
         @JavascriptInterface fun localAsk(id: String, req: String) { offline.ask(id, req) }
         @JavascriptInterface fun notifyAnswer(title: String, text: String) = Notif.remind(c, 5, title, text, "ask")
