@@ -1306,14 +1306,14 @@ function syllabusBit(text) {
   return best[0];
 }
 function offlineRequest(text) {
-  const general = isGeneral(text), doubt = isDoubt(text) || general, change = !doubt && canChange(text);
+  const general = isGeneral(text) || isDoubt(text) && !DOUBT_STRONG.test(text) && !noteHit(text), doubt = isDoubt(text) || general, change = !doubt && canChange(text);
   const hist = chat.filter(m => m.role !== 'note' && m.text && !m.live).slice(-5, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text.slice(0, 500) }));
   while (hist.length && hist[0].role !== 'user') hist.shift();
   let system;
   if (doubt) {
     const prev = (chat.filter(m => m.role === 'user').slice(-2, -1)[0] || {}).text || '', short = !noteHit(text) && text.split(/\s+/).length < 8;   // "explain more": look at the question before it too
     const about = short && prev && !dayTalk(prev) ? prev + ' ' + text : text, b = general ? '' : syllabusBit(about), near = general && !short ? [] : nearNotes(about, 3);
-    system = `You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words${general ? '.' : ': what it is, how it works or why it happens, and where it is used.'} Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.${general ? '' : ' End with one line: Key words: and 3 words.'}${near.length ? `\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n${near.map(x => '- ' + x).join('\n')}` : ''}${b ? `\n\nCollege syllabus for this topic: ${b}` : ''}`;
+    system = `You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words${general ? '.' : ': what it is, how it works or why it happens, and where it is used.'} No greeting. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.${general ? '' : ' End with one line: Key words: and 3 words.'}${near.length ? `\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n${near.map(x => '- ' + x).join('\n')}` : ''}${b ? `\n\nCollege syllabus for this topic: ${b}` : ''}`;
   } else system = `You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.${change ? ` To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from "Plan by date". Times are 24-hour HH:MM: 7 pm is 19:00.
 Subject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.` : ''}\n\nFACTS\n${offlineFacts(change)}`;
   return { system, messages:[...hist, { role:'user', text }], tools: change ? TOOLS[0].functionDeclarations.map(lowerTypes).map(f => { if (f.parameters && f.parameters.properties.days) delete f.parameters.properties.days; return f; }) : [], maxTokens: doubt ? 600 : 300 };
@@ -1485,6 +1485,19 @@ const isTopic = t => (isQuestion(t) || !CHANGES.test(t) || bareTopic(t)) && !day
 const isGeneral = t => { const q = t.toLowerCase().replace(/[’`]/g, "'").trim().replace(/\b(tell|give|show|help|teach) me\b|\bi (want|need) to (know|learn|understand)\b|\bi (don't|do not|can't) understand\b|^(can|could) (i|you)\b/g, ' ');
   return !isDoubt(t) && !canChange(t) && !dayTalk(q) && !APP_TALK.test(q) && !/\b(i|i'm|me|my|mine|we|our|hours?|study|studied|progress|score|targets?|next|now|free|pending|remaining|college|semester|sem|bee|gate)\b/.test(q) && !/^\W*(hi|hii+|hey|hello|yo|ok|okay|thanks?|thank you|good (morning|night|evening|afternoon)|yes|no|bye|cool|nice)\b[\s!.]*$/.test(q) && /[a-z]{3}/.test(q); };
 const canChange = t => !isQuestion(t) && CHANGES.test(t) && !bareTopic(t);
+// "dumppy levle" -> "dumpy level": only when the question matches no note as typed and one after fixing
+let VOCAB = null;
+function typoDist(a, b) { const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] !== b[j-1])); if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); }
+  return d[a.length][b.length]; }
+function fixTypos(text) {
+  if (noteHit(text) || dayTalk(text) || canChange(text) || ABOUT_APP.test(text)) return text;
+  if (!VOCAB) { VOCAB = new Map(); for (const n of ALL_NOTES) for (const w of (n[0].replace(/\\b|\\B/g, ' ') + ' ' + n[1] + ' ' + n[2]).toLowerCase().match(/[a-z]{5,}/g) || []) VOCAB.set(w, (VOCAB.get(w) || 0) + 1); }
+  const out = text.replace(/[A-Za-z]{5,}/g, w0 => { const w = w0.toLowerCase(); if (VOCAB.has(w) || PLAIN.has(w) || VOCAB.has(w.replace(/s$/, ''))) return w0;
+    let best = '', bd = w.length >= 9 ? 3 : 2, bn = 0; for (const [v, n] of VOCAB) { if (v[0] !== w[0] || Math.abs(v.length - w.length) > 2) continue; const d = typoDist(w, v); if (d < bd || d === bd && best && n > bn) { best = v; bd = d; bn = n; } }
+    return best || w0; });
+  return out !== text && noteHit(out) ? out : text;
+}
 // the checked notes closest to a question, for the offline AI to lean on
 function nearNotes(text, n) {
   const q = text.toLowerCase().replace(/[’`]/g, "'"), words = [...new Set(q.match(/[a-z]{4,}/g) || [])].filter(w => !PLAIN.has(w)).map(w => w.replace(/(ations?|ings?|ed|es|s)$/, ''));
@@ -1594,6 +1607,7 @@ function noteFor(q0) {
 const formulasFor = q => FORMULAS.filter(([k]) => new RegExp(k, 'i').test(q)).map(x => x[1]).slice(0, 3);
 // a theory answer from the small AI: its own formulas and "formula" lines go out, checked ones come in
 function theoryAnswer(said, text) {
+  said = said.replace(/\n+\W*checked notes?\W*:[\s\S]*$/i, '').replace(/^(hello|hi)( there)?[!,.]\s*(i can help you with that\.\s*|that('s| is) a (very )?(good|great) question[^.!\n]*[.!]\s*)?/i, '');
   const keep = said.split('\n').filter(l => !/[=≈∝∑∫√]|\bformula|\bequation\b.*:|working with units/i.test(l));
   const out = []; for (const l of keep) { if (/^\s*[*-]\s+\S{1,8}\s*:/.test(l) && !/^\s*[*-]\s+\*\*/.test(l)) continue; out.push(l); }   // symbol lists without their formula
   const f = formulasFor(text);
@@ -1777,7 +1791,7 @@ function localCard() {
   clearTimeout(localPoll);
   if (l.dl) localPoll = setTimeout(() => { if (tab === 'settings' && !$('#sheet').classList.contains('show')) { const b = $('#localBox'); if (b) b.innerHTML = localCard(); } }, 2000);
   const waitQ = q ? `<div class="item"><div class="tx"><b>${q} question${q > 1 ? 's' : ''} waiting</b><span>Sent to Gemini when you are online</span></div><button class="pill ghost sm" onclick="S.askQueue=[]; save(true); render()">Clear</button></div>` : '';
-  const d = l.dl, name = m => m === 'big' ? 'Bigger offline AI' : 'Offline AI', upd = d ? `<div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${d.state === 'paused' ? (d.why === 3 ? 'Waiting for Wi-Fi' : 'Waiting for internet') : 'Downloading ' + name(d.model).toLowerCase()} · ${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%</b><span>${gb(d.got || 0)} of ${gb(d.size)}. It continues in the background.${l.state === 'ready' ? ' The one you have works until then.' : ''}</span></div><div class="bar"><div style="width:${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%"></div></div></div>
+  const d = l.dl, name = m => m === 'big' ? 'Bigger offline AI' : 'Offline AI', upd = d ? `<div class="item" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${d.state === 'paused' ? (d.why === 3 ? 'Waiting for Wi-Fi' : 'Waiting for internet') : 'Downloading ' + (d.model === 'big' ? 'the bigger AI' : 'offline AI')} · ${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%</b><span>${gb(d.got || 0)} of ${gb(d.size)}. It continues in the background.${l.state === 'ready' ? ' The one you have works until then.' : ''}</span></div><div class="bar"><div style="width:${Math.max(0, Math.floor((d.got || 0) / d.size * 100))}%"></div></div></div>
       <button class="item" onclick="A.localCancel(); setTimeout(render, 500)"><div class="tx"><b style="color:var(--red)">Cancel download</b></div></button>` : '';
   if (l.state === 'ready') return `<div class="item"><div class="ic done">${IC.check}</div><div class="tx"><b>${name(l.model)} is ready</b><span>${l.model === 'big' ? 'Gemma 4 E4B' : 'Gemma 4 E2B'}. Used when there is no internet. First answer is slow while it loads.</span></div></div>
     ${upd}${l.fell ? `<div class="item"><div class="tx"><b>The bigger AI did not run on this phone</b><span>The smaller one is used again.</span></div></div>` : ''}
@@ -1880,15 +1894,16 @@ async function askAssistant(text, opt) {
   if (!A) { toast('Works in the phone app'); return null; }
   const key = !!set().geminiKey, mode = set().aiMode || 'auto', local = localReady();
   const offNow = mode === 'offline' || !key || !isOnline(), direct = !opt.queued && !opt.gemini, change = canChange(text);
+  const typed = text; if (direct) text = fixTypos(text);
   const help = direct ? helpAnswer(text) : '', syl = direct && !help ? syllabusAnswer(text) : '';
   const fact = direct && !change ? factAnswer(text) : '';
   if (!fact && (help || syl)) { chat.push({ role:'user', text }, { role:'model', text: help || syl, src: help ? 'How the app works ✓' : 'From your syllabus ✓' }); renderAssist(); return chat[chat.length-1]; }
   const note = fact ? '' : direct && offNow && !change && !NUMERICAL(text) ? noteFor(text) : '';
-  if (note) { chat.push({ role:'user', text }, { role:'model', text:note, note:true, later:key }); renderAssist(); return chat[chat.length-1]; }
+  if (note) { chat.push({ role:'user', text:typed }, { role:'model', text:(typed !== text ? `I read this as "${text}".\n\n` : '') + note, note:true, later:key }); renderAssist(); return chat[chat.length-1]; }
   if (fact) { chat.push({ role:'user', text }, { role:'model', text:fact, exact:true }); renderAssist(); return chat[chat.length-1]; }
   if (direct && offNow && NUMERICAL(text) && !canChange(text.replace(/\bset\b/gi, ''))) {   // never answered by the small AI
     const f = formulasFor(text);
-    chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the small AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
+    chat.push({ role:'user', text }, { role:'model', text:`I don't solve numericals offline, because the offline AI gets them wrong.${f.length ? '\n\n**Checked formula' + (f.length > 1 ? 's' : '') + ':**\n' + f.map(x => '- ' + x).join('\n') : ''}` });
     const m = chat[chat.length-1]; if (key) queueAsk(text, isOnline() ? 'Saved. Tap Auto speed in Settings to use Gemini now.' : 'Saved. Gemini will solve it with a calculator when you are online.'); else renderAssist();
     return m;
   }
