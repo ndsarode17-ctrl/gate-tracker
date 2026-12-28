@@ -1,13 +1,13 @@
 [
  {
-  "q": "what is my attendance and why is it low",
+  "q": "what is left today?",
   "want": "",
   "req": {
    "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
    "messages": [
     {
      "role": "user",
-     "text": "what is my attendance and why is it low"
+     "text": "what is left today?"
     }
    ],
    "tools": [],
@@ -15,14 +15,14 @@
   }
  },
  {
-  "q": "if i miss friday's lectures and attend saturday what is my attendance",
-  "want": "",
+  "q": "who teaches structural analysis",
+  "want": "Bhirud",
   "req": {
    "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
    "messages": [
     {
      "role": "user",
-     "text": "if i miss friday's lectures and attend saturday what is my attendance"
+     "text": "who teaches structural analysis"
     }
    ],
    "tools": [],
@@ -30,134 +30,14 @@
   }
  },
  {
-  "q": "which lecture is next and what topic will be taught",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "which lecture is next and what topic will be taught"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "what is geotech teacher's phone number",
-  "want": "",
-  "req": {
-   "system": "You are a tutor for a second-year Civil Engineering student in India. Use simple English. Explain only the idea, in under 110 words: what it is, why it happens, where it is used. Do NOT write any formula, equation, symbol or number; the app adds checked formulas itself. End with one line: Key words: and 3 words. Only state facts you are certain of. If you are not certain, say \"I am not sure\" and stop.\nCollege syllabus for this topic: GEO Geotechnical Engg (105401)",
-   "messages": [
-    {
-     "role": "user",
-     "text": "what is geotech teacher's phone number"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 350
-  }
- },
- {
-  "q": "is sir coming for surveying today",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "is sir coming for surveying today"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "when is my second cce",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "when is my second cce"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "when is cce 3",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "when is cce 3"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "what is the syllabus for next cce",
-  "want": "",
-  "req": {
-   "system": "You are a tutor for a second-year Civil Engineering student in India. Use simple English. Explain only the idea, in under 110 words: what it is, why it happens, where it is used. Do NOT write any formula, equation, symbol or number; the app adds checked formulas itself. End with one line: Key words: and 3 words. Only state facts you are certain of. If you are not certain, say \"I am not sure\" and stop.\nCollege syllabus for this topic: GEO Geotechnical Engg (105401) · NOT in this syllabus: Terzaghi 1-D consolidation theory, time factor, Cv, coefficient of consolidation tests, secondary compression (these are GATE topics).",
-   "messages": [
-    {
-     "role": "user",
-     "text": "what is the syllabus for next cce"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 350
-  }
- },
- {
-  "q": "what time is the bee exam",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "what time is the bee exam"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "where is the bee exam",
-  "want": "",
-  "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
-   "messages": [
-    {
-     "role": "user",
-     "text": "where is the bee exam"
-    }
-   ],
-   "tools": [],
-   "maxTokens": 300
-  }
- },
- {
-  "q": "is there a holiday on 25 december",
-  "want": "",
+  "q": "add geotech assignment due monday 10 am",
+  "want": "add_deadline",
   "req": {
    "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate. To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from \"Plan by date\". Times are 24-hour HH:MM: 7 pm is 19:00.\nSubject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nSettings: study target 60 min, app blocking on from 00:00, bedtime lock off, focus 25 min.",
    "messages": [
     {
      "role": "user",
-     "text": "is there a holiday on 25 december"
+     "text": "add geotech assignment due monday 10 am"
     }
    ],
    "tools": [
@@ -672,168 +552,2361 @@
   }
  },
  {
-  "q": "is there a break after surveying",
-  "want": "",
+  "q": "remind me at 7 pm today to submit the journal",
+  "want": "add_reminder",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate. To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from \"Plan by date\". Times are 24-hour HH:MM: 7 pm is 19:00.\nSubject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nSettings: study target 60 min, app blocking on from 00:00, bedtime lock off, focus 25 min.",
    "messages": [
     {
      "role": "user",
-     "text": "is there a break after surveying"
+     "text": "remind me at 7 pm today to submit the journal"
     }
    ],
-   "tools": [],
+   "tools": [
+    {
+     "name": "set_date",
+     "description": "Change one of the term dates used for the plan.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string",
+        "enum": [
+         "beeExam",
+         "semStart",
+         "prepStart",
+         "examStart",
+         "examEnd",
+         "startDate"
+        ],
+        "description": "beeExam = BEE backlog exam day, semStart = Sem IV start, prepStart = end-sem prep start, examStart/examEnd = end-sem exams, startDate = when the app plan and blocking start"
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       }
+      },
+      "required": [
+       "field",
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_weekday_subject",
+     "description": "Set which subject gets the evening video block on a weekday (repeats every week). REV = review day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       }
+      },
+      "required": [
+       "day",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "set_day_plan",
+     "description": "Override the plan for one date only, e.g. a test tomorrow or a holiday.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       },
+       "note": {
+        "type": "string",
+        "description": "short reason shown in the app"
+       }
+      },
+      "required": [
+       "date",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "clear_day_plan",
+     "description": "Remove a one-day override.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_setting",
+     "description": "Change an app setting.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "enum": [
+         "targetMin",
+         "blockFrom",
+         "blockOn",
+         "focusLen",
+         "breakLen",
+         "remindMorning",
+         "remindRevision",
+         "remindCheckin",
+         "remindSummary",
+         "remindersOn",
+         "offline",
+         "bedtimeOn",
+         "bedFrom",
+         "bedTo",
+         "focusDnd"
+        ],
+        "description": "targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline/bedtimeOn/focusDnd = true or false; bedFrom/bedTo = HH:MM bedtime lock; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times (remindSummary = nightly summary)"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "value"
+      ]
+     }
+    },
+    {
+     "name": "add_deadline",
+     "description": "Add an assignment, journal, submission or other deadline.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string"
+       },
+       "due": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ],
+        "description": "optional; leave out if not about one subject"
+       },
+       "teacher": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "what",
+       "due"
+      ]
+     }
+    },
+    {
+     "name": "add_test",
+     "description": "Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "description": "e.g. CCE, Unit test, Oral, Practical"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "topics": {
+        "type": "string",
+        "description": "topics or units the test covers"
+       }
+      },
+      "required": [
+       "kind",
+       "subject",
+       "date",
+       "topics"
+      ]
+     }
+    },
+    {
+     "name": "update_deadline",
+     "description": "Mark a deadline done, move its date, or delete it. Find it by words from its name.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "done",
+         "undone",
+         "move",
+         "delete"
+        ]
+       },
+       "due": {
+        "type": "string",
+        "description": "new YYYY-MM-DD for move"
+       }
+      },
+      "required": [
+       "match",
+       "action"
+      ]
+     }
+    },
+    {
+     "name": "add_reminder",
+     "description": "Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "repeat": {
+        "type": "string",
+        "enum": [
+         "once",
+         "daily",
+         "weekdays",
+         "days"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, for once"
+       }
+      },
+      "required": [
+       "text",
+       "time",
+       "repeat"
+      ]
+     }
+    },
+    {
+     "name": "delete_reminder",
+     "description": "Delete a reminder the user added. Find it by words from its text.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "match"
+      ]
+     }
+    },
+    {
+     "name": "set_app_limit",
+     "description": "Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "app": {
+        "type": "string",
+        "description": "app name as the user says it, e.g. Instagram"
+       },
+       "minutes": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "app",
+       "minutes"
+      ]
+     }
+    },
+    {
+     "name": "mark_attendance",
+     "description": "Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, default today"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM start time, or any time during the lecture"
+       },
+       "subject": {
+        "type": "string",
+        "description": "subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use \"all\" for every lecture that day"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "attended",
+         "missed",
+         "cancelled",
+         "clear"
+        ]
+       }
+      },
+      "required": [
+       "status"
+      ]
+     }
+    },
+    {
+     "name": "set_no_college",
+     "description": "Mark a date as a holiday / no college (its lectures are not counted), or undo it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "off": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "date",
+       "off"
+      ]
+     }
+    },
+    {
+     "name": "set_lecture",
+     "description": "Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "end": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "room": {
+        "type": "string"
+       },
+       "teacher": {
+        "type": "string"
+       },
+       "practical": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "day",
+       "start",
+       "end",
+       "code",
+       "name"
+      ]
+     }
+    },
+    {
+     "name": "remove_lecture",
+     "description": "Remove a weekly college lecture from the timetable.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM start time"
+       }
+      },
+      "required": [
+       "day",
+       "start"
+      ]
+     }
+    },
+    {
+     "name": "mark_bee_step",
+     "description": "Tick or untick one step of the BEE backlog plan. Use a step id from the BEE plan list.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "e.g. u4.d"
+       },
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "done"
+      ]
+     }
+    },
+    {
+     "name": "mark_lecture_on_laptop",
+     "description": "Count today's lecture as done because it was watched on the laptop.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "done"
+      ]
+     }
+    }
+   ],
    "maxTokens": 300
   }
  },
  {
-  "q": "what is next after this lecture",
-  "want": "",
+  "q": "tomorrow is a holiday",
+  "want": "set_no_college",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate. To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from \"Plan by date\". Times are 24-hour HH:MM: 7 pm is 19:00.\nSubject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nSettings: study target 60 min, app blocking on from 00:00, bedtime lock off, focus 25 min.",
    "messages": [
     {
      "role": "user",
-     "text": "what is next after this lecture"
+     "text": "tomorrow is a holiday"
     }
    ],
-   "tools": [],
+   "tools": [
+    {
+     "name": "set_date",
+     "description": "Change one of the term dates used for the plan.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string",
+        "enum": [
+         "beeExam",
+         "semStart",
+         "prepStart",
+         "examStart",
+         "examEnd",
+         "startDate"
+        ],
+        "description": "beeExam = BEE backlog exam day, semStart = Sem IV start, prepStart = end-sem prep start, examStart/examEnd = end-sem exams, startDate = when the app plan and blocking start"
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       }
+      },
+      "required": [
+       "field",
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_weekday_subject",
+     "description": "Set which subject gets the evening video block on a weekday (repeats every week). REV = review day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       }
+      },
+      "required": [
+       "day",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "set_day_plan",
+     "description": "Override the plan for one date only, e.g. a test tomorrow or a holiday.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       },
+       "note": {
+        "type": "string",
+        "description": "short reason shown in the app"
+       }
+      },
+      "required": [
+       "date",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "clear_day_plan",
+     "description": "Remove a one-day override.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_setting",
+     "description": "Change an app setting.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "enum": [
+         "targetMin",
+         "blockFrom",
+         "blockOn",
+         "focusLen",
+         "breakLen",
+         "remindMorning",
+         "remindRevision",
+         "remindCheckin",
+         "remindSummary",
+         "remindersOn",
+         "offline",
+         "bedtimeOn",
+         "bedFrom",
+         "bedTo",
+         "focusDnd"
+        ],
+        "description": "targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline/bedtimeOn/focusDnd = true or false; bedFrom/bedTo = HH:MM bedtime lock; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times (remindSummary = nightly summary)"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "value"
+      ]
+     }
+    },
+    {
+     "name": "add_deadline",
+     "description": "Add an assignment, journal, submission or other deadline.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string"
+       },
+       "due": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ],
+        "description": "optional; leave out if not about one subject"
+       },
+       "teacher": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "what",
+       "due"
+      ]
+     }
+    },
+    {
+     "name": "add_test",
+     "description": "Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "description": "e.g. CCE, Unit test, Oral, Practical"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "topics": {
+        "type": "string",
+        "description": "topics or units the test covers"
+       }
+      },
+      "required": [
+       "kind",
+       "subject",
+       "date",
+       "topics"
+      ]
+     }
+    },
+    {
+     "name": "update_deadline",
+     "description": "Mark a deadline done, move its date, or delete it. Find it by words from its name.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "done",
+         "undone",
+         "move",
+         "delete"
+        ]
+       },
+       "due": {
+        "type": "string",
+        "description": "new YYYY-MM-DD for move"
+       }
+      },
+      "required": [
+       "match",
+       "action"
+      ]
+     }
+    },
+    {
+     "name": "add_reminder",
+     "description": "Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "repeat": {
+        "type": "string",
+        "enum": [
+         "once",
+         "daily",
+         "weekdays",
+         "days"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, for once"
+       }
+      },
+      "required": [
+       "text",
+       "time",
+       "repeat"
+      ]
+     }
+    },
+    {
+     "name": "delete_reminder",
+     "description": "Delete a reminder the user added. Find it by words from its text.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "match"
+      ]
+     }
+    },
+    {
+     "name": "set_app_limit",
+     "description": "Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "app": {
+        "type": "string",
+        "description": "app name as the user says it, e.g. Instagram"
+       },
+       "minutes": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "app",
+       "minutes"
+      ]
+     }
+    },
+    {
+     "name": "mark_attendance",
+     "description": "Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, default today"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM start time, or any time during the lecture"
+       },
+       "subject": {
+        "type": "string",
+        "description": "subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use \"all\" for every lecture that day"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "attended",
+         "missed",
+         "cancelled",
+         "clear"
+        ]
+       }
+      },
+      "required": [
+       "status"
+      ]
+     }
+    },
+    {
+     "name": "set_no_college",
+     "description": "Mark a date as a holiday / no college (its lectures are not counted), or undo it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "off": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "date",
+       "off"
+      ]
+     }
+    },
+    {
+     "name": "set_lecture",
+     "description": "Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "end": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "room": {
+        "type": "string"
+       },
+       "teacher": {
+        "type": "string"
+       },
+       "practical": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "day",
+       "start",
+       "end",
+       "code",
+       "name"
+      ]
+     }
+    },
+    {
+     "name": "remove_lecture",
+     "description": "Remove a weekly college lecture from the timetable.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM start time"
+       }
+      },
+      "required": [
+       "day",
+       "start"
+      ]
+     }
+    },
+    {
+     "name": "mark_bee_step",
+     "description": "Tick or untick one step of the BEE backlog plan. Use a step id from the BEE plan list.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "e.g. u4.d"
+       },
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "done"
+      ]
+     }
+    },
+    {
+     "name": "mark_lecture_on_laptop",
+     "description": "Count today's lecture as done because it was watched on the laptop.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "done"
+      ]
+     }
+    }
+   ],
    "maxTokens": 300
   }
  },
  {
-  "q": "will i pass in bee",
-  "want": "",
+  "q": "i finished the transformer video",
+  "want": "mark_bee_step",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate. To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from \"Plan by date\". Times are 24-hour HH:MM: 7 pm is 19:00.\nSubject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nSettings: study target 60 min, app blocking on from 00:00, bedtime lock off, focus 25 min.",
    "messages": [
     {
      "role": "user",
-     "text": "will i pass in bee"
+     "text": "i finished the transformer video"
     }
    ],
-   "tools": [],
+   "tools": [
+    {
+     "name": "set_date",
+     "description": "Change one of the term dates used for the plan.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string",
+        "enum": [
+         "beeExam",
+         "semStart",
+         "prepStart",
+         "examStart",
+         "examEnd",
+         "startDate"
+        ],
+        "description": "beeExam = BEE backlog exam day, semStart = Sem IV start, prepStart = end-sem prep start, examStart/examEnd = end-sem exams, startDate = when the app plan and blocking start"
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       }
+      },
+      "required": [
+       "field",
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_weekday_subject",
+     "description": "Set which subject gets the evening video block on a weekday (repeats every week). REV = review day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       }
+      },
+      "required": [
+       "day",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "set_day_plan",
+     "description": "Override the plan for one date only, e.g. a test tomorrow or a holiday.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       },
+       "note": {
+        "type": "string",
+        "description": "short reason shown in the app"
+       }
+      },
+      "required": [
+       "date",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "clear_day_plan",
+     "description": "Remove a one-day override.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_setting",
+     "description": "Change an app setting.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "enum": [
+         "targetMin",
+         "blockFrom",
+         "blockOn",
+         "focusLen",
+         "breakLen",
+         "remindMorning",
+         "remindRevision",
+         "remindCheckin",
+         "remindSummary",
+         "remindersOn",
+         "offline",
+         "bedtimeOn",
+         "bedFrom",
+         "bedTo",
+         "focusDnd"
+        ],
+        "description": "targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline/bedtimeOn/focusDnd = true or false; bedFrom/bedTo = HH:MM bedtime lock; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times (remindSummary = nightly summary)"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "value"
+      ]
+     }
+    },
+    {
+     "name": "add_deadline",
+     "description": "Add an assignment, journal, submission or other deadline.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string"
+       },
+       "due": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ],
+        "description": "optional; leave out if not about one subject"
+       },
+       "teacher": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "what",
+       "due"
+      ]
+     }
+    },
+    {
+     "name": "add_test",
+     "description": "Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "description": "e.g. CCE, Unit test, Oral, Practical"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "topics": {
+        "type": "string",
+        "description": "topics or units the test covers"
+       }
+      },
+      "required": [
+       "kind",
+       "subject",
+       "date",
+       "topics"
+      ]
+     }
+    },
+    {
+     "name": "update_deadline",
+     "description": "Mark a deadline done, move its date, or delete it. Find it by words from its name.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "done",
+         "undone",
+         "move",
+         "delete"
+        ]
+       },
+       "due": {
+        "type": "string",
+        "description": "new YYYY-MM-DD for move"
+       }
+      },
+      "required": [
+       "match",
+       "action"
+      ]
+     }
+    },
+    {
+     "name": "add_reminder",
+     "description": "Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "repeat": {
+        "type": "string",
+        "enum": [
+         "once",
+         "daily",
+         "weekdays",
+         "days"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, for once"
+       }
+      },
+      "required": [
+       "text",
+       "time",
+       "repeat"
+      ]
+     }
+    },
+    {
+     "name": "delete_reminder",
+     "description": "Delete a reminder the user added. Find it by words from its text.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "match"
+      ]
+     }
+    },
+    {
+     "name": "set_app_limit",
+     "description": "Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "app": {
+        "type": "string",
+        "description": "app name as the user says it, e.g. Instagram"
+       },
+       "minutes": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "app",
+       "minutes"
+      ]
+     }
+    },
+    {
+     "name": "mark_attendance",
+     "description": "Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, default today"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM start time, or any time during the lecture"
+       },
+       "subject": {
+        "type": "string",
+        "description": "subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use \"all\" for every lecture that day"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "attended",
+         "missed",
+         "cancelled",
+         "clear"
+        ]
+       }
+      },
+      "required": [
+       "status"
+      ]
+     }
+    },
+    {
+     "name": "set_no_college",
+     "description": "Mark a date as a holiday / no college (its lectures are not counted), or undo it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "off": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "date",
+       "off"
+      ]
+     }
+    },
+    {
+     "name": "set_lecture",
+     "description": "Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "end": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "room": {
+        "type": "string"
+       },
+       "teacher": {
+        "type": "string"
+       },
+       "practical": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "day",
+       "start",
+       "end",
+       "code",
+       "name"
+      ]
+     }
+    },
+    {
+     "name": "remove_lecture",
+     "description": "Remove a weekly college lecture from the timetable.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM start time"
+       }
+      },
+      "required": [
+       "day",
+       "start"
+      ]
+     }
+    },
+    {
+     "name": "mark_bee_step",
+     "description": "Tick or untick one step of the BEE backlog plan. Use a step id from the BEE plan list.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "e.g. u4.d"
+       },
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "done"
+      ]
+     }
+    },
+    {
+     "name": "mark_lecture_on_laptop",
+     "description": "Count today's lecture as done because it was watched on the laptop.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "done"
+      ]
+     }
+    }
+   ],
    "maxTokens": 300
   }
  },
  {
-  "q": "what should i study tonight",
-  "want": "",
+  "q": "limit instagram to 30 minutes",
+  "want": "set_app_limit",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate. To change something in the app you must call a tool. Never say something was changed without calling a tool. If the user is only asking a question, answer it without a tool. Take dates from \"Plan by date\". Times are 24-hour HH:MM: 7 pm is 19:00.\nSubject keys: SA Structural Analysis, GEO Geotechnical, SUR Surveying, MATH maths, AI Artificial Intelligence, CYB Cyber Security, BEE Basic Electrical, GATE other, REV review day.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nSettings: study target 60 min, app blocking on from 00:00, bedtime lock off, focus 25 min.",
    "messages": [
     {
      "role": "user",
-     "text": "what should i study tonight"
+     "text": "limit instagram to 30 minutes"
     }
    ],
-   "tools": [],
+   "tools": [
+    {
+     "name": "set_date",
+     "description": "Change one of the term dates used for the plan.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string",
+        "enum": [
+         "beeExam",
+         "semStart",
+         "prepStart",
+         "examStart",
+         "examEnd",
+         "startDate"
+        ],
+        "description": "beeExam = BEE backlog exam day, semStart = Sem IV start, prepStart = end-sem prep start, examStart/examEnd = end-sem exams, startDate = when the app plan and blocking start"
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       }
+      },
+      "required": [
+       "field",
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_weekday_subject",
+     "description": "Set which subject gets the evening video block on a weekday (repeats every week). REV = review day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       }
+      },
+      "required": [
+       "day",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "set_day_plan",
+     "description": "Override the plan for one date only, e.g. a test tomorrow or a holiday.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE",
+         "REV"
+        ]
+       },
+       "note": {
+        "type": "string",
+        "description": "short reason shown in the app"
+       }
+      },
+      "required": [
+       "date",
+       "subject"
+      ]
+     }
+    },
+    {
+     "name": "clear_day_plan",
+     "description": "Remove a one-day override.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "date"
+      ]
+     }
+    },
+    {
+     "name": "set_setting",
+     "description": "Change an app setting.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "enum": [
+         "targetMin",
+         "blockFrom",
+         "blockOn",
+         "focusLen",
+         "breakLen",
+         "remindMorning",
+         "remindRevision",
+         "remindCheckin",
+         "remindSummary",
+         "remindersOn",
+         "offline",
+         "bedtimeOn",
+         "bedFrom",
+         "bedTo",
+         "focusDnd"
+        ],
+        "description": "targetMin = daily lecture minutes; blockFrom = HH:MM when app blocking starts; blockOn/remindersOn/offline/bedtimeOn/focusDnd = true or false; bedFrom/bedTo = HH:MM bedtime lock; focusLen/breakLen = timer minutes; remind* = HH:MM reminder times (remindSummary = nightly summary)"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "value"
+      ]
+     }
+    },
+    {
+     "name": "add_deadline",
+     "description": "Add an assignment, journal, submission or other deadline.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "what": {
+        "type": "string"
+       },
+       "due": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ],
+        "description": "optional; leave out if not about one subject"
+       },
+       "teacher": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "what",
+       "due"
+      ]
+     }
+    },
+    {
+     "name": "add_test",
+     "description": "Add a test or exam for a subject (CCE, unit test, internal, oral, practical, viva). The study page then checks readiness and re-plans the week around it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "description": "e.g. CCE, Unit test, Oral, Practical"
+       },
+       "subject": {
+        "type": "string",
+        "enum": [
+         "SA",
+         "GEO",
+         "SUR",
+         "MATH",
+         "AI",
+         "CYB",
+         "BEE",
+         "GATE"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM, optional"
+       },
+       "topics": {
+        "type": "string",
+        "description": "topics or units the test covers"
+       }
+      },
+      "required": [
+       "kind",
+       "subject",
+       "date",
+       "topics"
+      ]
+     }
+    },
+    {
+     "name": "update_deadline",
+     "description": "Mark a deadline done, move its date, or delete it. Find it by words from its name.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "done",
+         "undone",
+         "move",
+         "delete"
+        ]
+       },
+       "due": {
+        "type": "string",
+        "description": "new YYYY-MM-DD for move"
+       }
+      },
+      "required": [
+       "match",
+       "action"
+      ]
+     }
+    },
+    {
+     "name": "add_reminder",
+     "description": "Add a reminder notification. repeat: once (needs date), daily, weekdays (Mon-Fri), or days (with days list).",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "repeat": {
+        "type": "string",
+        "enum": [
+         "once",
+         "daily",
+         "weekdays",
+         "days"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, for once"
+       }
+      },
+      "required": [
+       "text",
+       "time",
+       "repeat"
+      ]
+     }
+    },
+    {
+     "name": "delete_reminder",
+     "description": "Delete a reminder the user added. Find it by words from its text.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "match": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "match"
+      ]
+     }
+    },
+    {
+     "name": "set_app_limit",
+     "description": "Set a daily time limit for an app (0 removes it). When reached, the app locks until tomorrow.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "app": {
+        "type": "string",
+        "description": "app name as the user says it, e.g. Instagram"
+       },
+       "minutes": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "app",
+       "minutes"
+      ]
+     }
+    },
+    {
+     "name": "mark_attendance",
+     "description": "Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, default today"
+       },
+       "time": {
+        "type": "string",
+        "description": "HH:MM start time, or any time during the lecture"
+       },
+       "subject": {
+        "type": "string",
+        "description": "subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use \"all\" for every lecture that day"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "attended",
+         "missed",
+         "cancelled",
+         "clear"
+        ]
+       }
+      },
+      "required": [
+       "status"
+      ]
+     }
+    },
+    {
+     "name": "set_no_college",
+     "description": "Mark a date as a holiday / no college (its lectures are not counted), or undo it.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "off": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "date",
+       "off"
+      ]
+     }
+    },
+    {
+     "name": "set_lecture",
+     "description": "Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "end": {
+        "type": "string",
+        "description": "HH:MM 24-hour"
+       },
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "room": {
+        "type": "string"
+       },
+       "teacher": {
+        "type": "string"
+       },
+       "practical": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "day",
+       "start",
+       "end",
+       "code",
+       "name"
+      ]
+     }
+    },
+    {
+     "name": "remove_lecture",
+     "description": "Remove a weekly college lecture from the timetable.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string",
+        "enum": [
+         "Sunday",
+         "Monday",
+         "Tuesday",
+         "Wednesday",
+         "Thursday",
+         "Friday",
+         "Saturday"
+        ]
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM start time"
+       }
+      },
+      "required": [
+       "day",
+       "start"
+      ]
+     }
+    },
+    {
+     "name": "mark_bee_step",
+     "description": "Tick or untick one step of the BEE backlog plan. Use a step id from the BEE plan list.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "e.g. u4.d"
+       },
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "done"
+      ]
+     }
+    },
+    {
+     "name": "mark_lecture_on_laptop",
+     "description": "Count today's lecture as done because it was watched on the laptop.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "done"
+      ]
+     }
+    }
+   ],
    "maxTokens": 300
   }
  },
  {
-  "q": "is dr kadbhane strict",
-  "want": "",
+  "q": "why is a dumpy level called dumpy",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- A dumpy level is a levelling instrument whose telescope is fixed rigidly to its vertical spindle, so it can turn only horizontally. Working: set it on the tripod, bring the bubble to the centre with the foot screws, remove parallax, then read a staff held on each point. The line of sight is horizontal, so a bigger staff reading means a lower point. HI = RL of benchmark + back sight, and RL of a point = HI − staff reading. Advantages: simple, stable, and keeps its adjustment for a long time.\n- In a tilting level the telescope can be tilted slightly in the vertical plane with a tilting screw. The instrument is levelled roughly first, and the main bubble is centred with this screw before every reading. It is quicker than a dumpy level when few readings are taken from each set-up.\n- Types of level: dumpy level (telescope fixed), tilting level (telescope tilts slightly), automatic level (compensator), digital level (reads a bar-coded staff) and laser level (rotating beam). The older Wye level had a removable telescope.",
    "messages": [
     {
      "role": "user",
-     "text": "is dr kadbhane strict"
+     "text": "why is a dumpy level called dumpy"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "what is my target today",
-  "want": "",
+  "q": "how to set up a dumpy level in the field",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- A dumpy level is a levelling instrument whose telescope is fixed rigidly to its vertical spindle, so it can turn only horizontally. Working: set it on the tripod, bring the bubble to the centre with the foot screws, remove parallax, then read a staff held on each point. The line of sight is horizontal, so a bigger staff reading means a lower point. HI = RL of benchmark + back sight, and RL of a point = HI − staff reading. Advantages: simple, stable, and keeps its adjustment for a long time.\n- Plane table survey draws the map in the field, so observation and plotting are done together. Principle: parallelism, every line drawn on the table is parallel to the line on the ground. Equipment: table with tripod, alidade, spirit level, trough compass and plumbing fork. Good for small details; not suitable in rain and less accurate.\n- In a tilting level the telescope can be tilted slightly in the vertical plane with a tilting screw. The instrument is levelled roughly first, and the main bubble is centred with this screw before every reading. It is quicker than a dumpy level when few readings are taken from each set-up.",
    "messages": [
     {
      "role": "user",
-     "text": "what is my target today"
+     "text": "how to set up a dumpy level in the field"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "when is the geotech assignment due",
-  "want": "",
+  "q": "why should back sight and fore sight distances be equal",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- Stopping sight distance = lag distance + braking distance = v t + v² / (2 g f), with v in m/s (0.278Vt + V²/254f, V in km/h). IRC uses t = 2.5 s and f from 0.35 to 0.40. PIEV: perception, intellection, emotion, volition.\n- Reducing levels. Height of instrument method: HI = RL + back sight, then RL = HI − staff reading; quick. Rise and fall method: compares each reading with the one before; it also checks intermediate sights. Check: ΣBS − ΣFS = last RL − first RL.\n- Errors in levelling. Instrumental: collimation error, sluggish bubble. Personal: bubble not centred, staff not vertical, parallax, wrong reading or booking. Natural: curvature, refraction, wind and sun. Keeping back sight and fore sight distances equal cancels collimation, curvature and most refraction error.\n\nCollege syllabus for this topic: SUR Surveying & Geomatics (105402) · U1 Principles, plane vs geodetic, scale, ranging, chaining, offsets, traversing; prismatic & surveyor's compass, bearings, meridians, local attraction, dip, declination, compass traverse numericals; plane table (equipment, methods, errors); levelling types, benchmarks, auto/digital/laser level, tests & adjustments, curvature & refraction, distance to visible horizon, numericals.",
    "messages": [
     {
      "role": "user",
-     "text": "when is the geotech assignment due"
+     "text": "why should back sight and fore sight distances be equal"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "who is the hod",
-  "want": "",
+  "q": "dumppy levle",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.",
    "messages": [
     {
      "role": "user",
-     "text": "who is the hod"
+     "text": "dumppy levle"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "what is my bee score",
-  "want": "",
+  "q": "what is soil nailing",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.",
    "messages": [
     {
      "role": "user",
-     "text": "what is my bee score"
+     "text": "what is soil nailing"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "when is ai practical exam",
-  "want": "",
+  "q": "what is geosynthetics and where is it used",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.",
    "messages": [
     {
      "role": "user",
-     "text": "when is ai practical exam"
+     "text": "what is geosynthetics and where is it used"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
   }
  },
  {
-  "q": "what is the dress code for practical",
-  "want": "",
+  "q": "tidal bore",
+  "want": "answer",
   "req": {
-   "system": "You are the assistant inside GATE Tracker, a study app on the student's phone. Use simple English and answer in 1-2 short sentences, only from the facts below. If the facts don't say it, say you don't know. Answer every part of the question; if you can answer only a part, say which part you don't know. Do not calculate.\n\nFACTS\nNow: Thursday 2026-12-24, 11:05.\nLecture right now: Software Techniques in Civil Engg practical 10:00-12:00, room C210A, Mr. K. S. Bhusal. Next lecture: today, Surveying & Geomatics 12:45-13:45, room C102, Mr. R. C. Patil.\nToday's lectures: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, room C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, room C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, room C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, room C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, room C201, Dr. Y. L. Bhirud)\nAttendance: 50% (1 of 2).\nToday's targets: study time not done, BEE step not done, maths practice not done. Study today: 0 of 60 min.\nBEE backlog exam: Thu, 7 Jan (14 days away). End-sem exams: Thu, 1 Apr to Tue, 13 Apr.\nBEE unit now: Unit IV · Transformer, finish by Sat, 26 Dec. Steps: u4.v Watch the one-shot video (not done); u4.d EMF equation (not done); u4.l Losses and efficiency numerical (not done); u4.m Maximum efficiency (not done); u4.q Quiz with Claude: 7/10 or more (not done)\nPlan by date:\n2026-12-24 Thursday (today): BEE: Transformer\n2026-12-25 Friday (tomorrow): BEE: Transformer\n2026-12-26 Saturday: BEE: Transformer\n2026-12-27 Sunday: BEE: Machines\n2026-12-28 Monday: BEE: Machines\n2026-12-29 Tuesday: BEE: Machines\n2026-12-30 Wednesday: BEE: DC Circuits\n2026-12-31 Thursday: BEE: DC Circuits\n2027-01-01 Friday: BEE: DC Circuits\n2027-01-02 Saturday: BEE: Magnetic theory\nDeadlines and tests:\n- Geotech file submission: Mon, 28 Dec (2026-12-28), 4 days away\n- TEST CCE 1 · Surveying: Thu, 14 Jan (2027-01-14), 21 days away\n- TEST CCE 2 · Surveying: Thu, 28 Jan (2027-01-28), 35 days away\n- TEST CCE 3 · Surveying: Thu, 11 Feb (2027-02-11), 49 days away\n- TEST CCE 4 · Surveying: Thu, 25 Feb (2027-02-25), 63 days away\n- TEST CCE 5 · Surveying: Thu, 18 Mar (2027-03-18), 84 days away\nReminders: none\nWeekly college timetable:\nMonday: 10:00-11:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 11:00-12:00 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 12:45-14:45 Environmental Studies practical (ES, C207A, Dr. K. T. Patil); 15:00-16:00 Environmental Studies (ES, C202, Dr. K. T. Patil)\nTuesday: 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-13:45 Surveying & Geomatics (SUR, C202, Mr. R. C. Patil); 13:45-14:45 Business Economics (BE, C202, Dr. Y. L. Bhirud); 15:00-17:00 Surveying & Geomatics practical (SUR, C208B, Mr. R. C. Patil)\nWednesday: 10:00-11:00 Geotechnical Engineering (GTE, C102, Dr. S. J. Kadbhane); 11:00-12:00 Structural Analysis (SA, C102, Dr. Y. L. Bhirud); 12:45-14:45 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 15:00-17:00 Intro to Cyber Security practical (ICS, C102, Dr. A. P. Shelorkar)\nThursday: 10:00-12:00 Software Techniques in Civil Engg practical (STCE, C210A, Mr. K. S. Bhusal); 12:45-13:45 Surveying & Geomatics (SUR, C102, Mr. R. C. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C102, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nFriday: 10:00-12:00 Geotechnical Engineering practical (GTE, C106A, Dr. S. J. Kadbhane); 12:45-13:45 Artificial Intelligence (AI, C201, Mr. M. B. Patil); 13:45-14:45 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 15:00-16:00 Geotechnical Engineering (GTE, C201, Dr. S. J. Kadbhane); 16:00-17:00 Business Economics (BE, C201, Dr. Y. L. Bhirud)\nSaturday: 10:00-11:00 Intro to Cyber Security (ICS, C201, Dr. A. P. Shelorkar); 11:00-12:00 Artificial Intelligence (AI, C201, Mr. M. B. Patil)\nSunday: 12:45-14:45 Foreign Language (FL, Mr. T. S. Bankar)\nLunch 12:00-12:45, tea 14:45-15:00.",
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.",
    "messages": [
     {
      "role": "user",
-     "text": "what is the dress code for practical"
+     "text": "tidal bore"
     }
    ],
    "tools": [],
-   "maxTokens": 300
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "why do bridges need expansion joints",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- Joints in concrete pavement. Expansion joint: space for hot-weather expansion. Contraction joint: controls shrinkage cracks. Dowel bars cross transverse joints and transfer wheel load; they are smooth and free to slide. Tie bars cross longitudinal joints and only hold slabs together.\n- Temperature stress appears when expansion or contraction is prevented: σ = E·α·ΔT. If the bar is free to move, there is no stress.\n- Minor losses happen at fittings and changes of section. Sudden expansion: (V₁ − V₂)² / 2g. Sudden contraction: about 0.5 V₂² / 2g. Entrance: 0.5 V²/2g. Exit: V²/2g.\n\nCollege syllabus for this topic: SUR Surveying & Geomatics (105402) · U4 Construction survey: horizontal & vertical control, tall buildings verticality, open traverse (roads, rail, canals, pipes), bridge centre line & piers, tunnel setting out; curves: elements, linear methods (radial & perpendicular offsets, long chord, successive bisection, chords produced), Rankine's deflection angles, transition curves, numericals.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "why do bridges need expansion joints"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "why is concrete weak in tension",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- Prestressed concrete is compressed before loading, so tension from the load is cancelled and cracks are avoided. Pre-tensioning: tendons are stretched before casting and force passes by bond. Post-tensioning: tendons are stretched after the concrete hardens and force passes by end anchorages. It needs high-strength steel and concrete.\n\nCollege syllabus for this topic: GATE CE (when the user says GATE or asks about MATH/GATE subjects): official GATE Civil syllabus — engineering maths; structural engg (mechanics, structural analysis, concrete, steel); geotechnical (soil mechanics incl. consolidation, foundations); water resources (fluid mechanics, hydraulics, hydrology, irrigation); environmental; transportation; geomatics.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "why is concrete weak in tension"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "how does a gps receiver find its position",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- GNSS (like GPS, GLONASS, Galileo, NavIC) finds position from the travel time of satellite signals. At least four satellites are needed: three for position and one for the clock error. Segments: space, control and user.\n- Plane table methods: radiation (from one station, short distances), intersection (from two stations, no distance to the object needed), traversing (moving station to station) and resection (finding the table's own position).\n- Triangulation finds positions over large areas by measuring all angles of a network of triangles and one accurate base line; other sides are calculated by the sine rule. Classes: first, second and third order.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "how does a gps receiver find its position"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "what is the capital of france",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nCollege syllabus for this topic: CYB Cyber Security & Laws (171405A) · U1 Security concepts, threats, goals, attack types, network security, malicious code, IDS, password cracking, firewalls (case: WannaCry). U2 Hackers (black/white/grey hat), ethical hacking, legal & ethical issues, phases: reconnaissance, scanning, gaining access, maintaining access, covering tracks (case: Anonymous & Sony). U3 Cyber crime types, IT Act 2000, Indian & global view, reasonable security practices (case: Aarushi Talwar / Infosys whistleblower). U4 Computer forensics: uses, services, methodology, types of forensic technology, evidence capture, data recovery & backup (case: Capital One). U5 AI in cyber security, financial fraud, digital signature crimes, forensics illustrations, online scams (case: Darktrace).",
+   "messages": [
+    {
+     "role": "user",
+     "text": "what is the capital of france"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "how do volcanoes form",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "how do volcanoes form"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "give me 3 tips to focus while studying",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "give me 3 tips to focus while studying"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "advantages of auto level over dumpy level",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- A dumpy level is a levelling instrument whose telescope is fixed rigidly to its vertical spindle, so it can turn only horizontally. Working: set it on the tripod, bring the bubble to the centre with the foot screws, remove parallax, then read a staff held on each point. The line of sight is horizontal, so a bigger staff reading means a lower point. HI = RL of benchmark + back sight, and RL of a point = HI − staff reading. Advantages: simple, stable, and keeps its adjustment for a long time.\n- An automatic (auto) level has a compensator, usually hanging prisms, that makes the line of sight horizontal by itself after rough levelling with the circular bubble. It is fast and avoids bubble-centring mistakes, but strong vibration or wind disturbs the compensator.\n- Types of level: dumpy level (telescope fixed), tilting level (telescope tilts slightly), automatic level (compensator), digital level (reads a bar-coded staff) and laser level (rotating beam). The older Wye level had a removable telescope.\n\nCollege syllabus for this topic: SUR Surveying & Geomatics (105402) · U1 Principles, plane vs geodetic, scale, ranging, chaining, offsets, traversing; prismatic & surveyor's compass, bearings, meridians, local attraction, dip, declination, compass traverse numericals; plane table (equipment, methods, errors); levelling types, benchmarks, auto/digital/laser level, tests & adjustments, curvature & refraction, distance to visible horizon, numericals.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "advantages of auto level over dumpy level"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "why does cavitation damage turbines",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- Cavitation happens when pressure in a liquid falls to its vapour pressure: bubbles form, then collapse in a high-pressure zone. This damages the surface and causes noise and loss of efficiency. It occurs in pump suction, turbine outlets and spillways.\n- Turbines change water energy into mechanical energy. Pelton: impulse, tangential flow, high head, low discharge. Francis: reaction, mixed flow, medium head. Kaplan: reaction, axial flow, low head, high discharge, adjustable blades.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "why does cavitation damage turbines"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "how is the critical path found",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nChecked notes. Use the ones that fit the question, and never contradict them:\n- CPM: one time per activity, activity based, for repeated work like buildings. PERT: three times per activity, event based, for new or uncertain work. Expected time te = (to + 4tm + tp)/6 and variance = ((tp − to)/6)². The critical path is the longest path; its activities have zero total float.\n\nCollege syllabus for this topic: GEO Geotechnical Engg (105401) · U2 Permeability & seepage: Darcy's law, factors, constant & falling head tests (IS 2720), pumping-in/out tests (IS 5529-I), stratified deposits; seepage pressure, quick sand, critical hydraulic gradient, Laplace equation (2-D), flow nets (properties, uses, sheet pile & earth dam).",
+   "messages": [
+    {
+     "role": "user",
+     "text": "how is the critical path found"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "what is a green building",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.\n\nCollege syllabus for this topic: SUR Surveying & Geomatics (105402) · U4 Construction survey: horizontal & vertical control, tall buildings verticality, open traverse (roads, rail, canals, pipes), bridge centre line & piers, tunnel setting out; curves: elements, linear methods (radial & perpendicular offsets, long chord, successive bisection, chords produced), Rankine's deflection angles, transition curves, numericals.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "what is a green building"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
+  }
+ },
+ {
+  "q": "difference between dam and barrage",
+  "want": "answer",
+  "req": {
+   "system": "You are a friendly tutor for a second-year Civil Engineering student in India. Use simple English and short sentences. Always answer the question as well as you can, in under 170 words: what it is, how it works or why it happens, and where it is used. Short or misspelled questions are normal: work out what the student most likely means and answer that. Do NOT write any formula or equation; the app adds checked formulas itself. Do not make up exact numbers, dates or code values. If you are unsure of one part, still explain the rest, and say which part to check in the textbook. Only if you have never heard of the topic, say so. End with one line: Key words: and 3 words.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "difference between dam and barrage"
+    }
+   ],
+   "tools": [],
+   "maxTokens": 600
   }
  }
 ]

@@ -23,6 +23,9 @@ object AiLimits {
     fun get(c: Context, pkg: String): Int = all(c).optJSONObject(pkg)?.optInt("min", 0) ?: 0
     fun forget(c: Context, pkg: String) { val o = all(c); o.remove(pkg); saveAll(c, o) }
 
+    /** Undo in Ask: put back the limits as they were. */
+    fun restore(c: Context, json: String) { try { saveAll(c, JSONObject(json)) } catch (e: Exception) {} }
+
     private fun round5(x: Double) = (Math.round(x / 5.0) * 5).toInt()
     private fun label(c: Context, pkg: String) = try {
         c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
