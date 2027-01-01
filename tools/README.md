@@ -58,3 +58,11 @@ factAnswer() may answer only if understands() knows every word of the question (
 
 ## New college timetable + batches (1 Jan 2027)
 COLLEGE_TT = Ver.01 sheet, used from TT_FROM (2 Jan 2027); COLLEGE_TT_OLD stays for earlier days so old marks still match. collegeTT(d) picks by date; user edits go to settings.collegeTT2 (synced). Foreign Language: Saturday 13:00-15:00 by college notice, user is in French (B-101), other rooms in FL_ROOMS. BATCH_PRAC holds B1/B3 practicals; "b1/b3/all batches" questions go through batchesIn → batchAnswer, default is B2. Attendance is the user's only. Test: tools/tests/batches.py.
+
+## Offline maths, sorted notes, PDF import (1 Jan 2027)
+- calc.js: own expression engine (no eval), mathAnswer() for typed maths, calcSheet() = calculator (button top right, in Ask). Derivatives and integrals are checked numerically before they are shown.
+- solve.js: course numericals. PT = topics with variables and relations. It answers only if every number is matched, every word is known and every given value is used; otherwise '' (then Gemini). solveWhy says why it refused. Never loosen these guards; add a topic or words instead, plus a case in tools/tests/solve.js ('-' = must refuse).
+- smart.js: shorthand, typos, follow-ups ("and for b3?"), weekly counts, rooms. Entry point smartFact().
+- notes.js: S.photoNotes = added files (6 pages a part), S.noteTopics = one page per topic with parts per source. Gemini sorts, then merges; code refuses new numbers and puts lost formulas back. Only own notes count as check-in and get revision dates.
+- PdfImport.kt: PdfRenderer to JPG pages (max 60), from the Add PDF button or Share → PDF → GATE Tracker.
+- Tests: node tools/tests/calc.js <calc.js>, node tools/tests/solve.js, python3 tools/tests/notes.py [folder], batches.py.

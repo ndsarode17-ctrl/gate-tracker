@@ -4,7 +4,7 @@
    Never synced: blocked apps, limits, parachutes, screen time, laptop PIN, the GitHub key. The Gemini key is encrypted with the GitHub key. */
 const SYNC_REPO = 'ndsarode17-ctrl/gate-tracker-data';
 const SYNC_SETTINGS = ['startDate','targetMin','beeExam','semStart','prepStart','examStart','examEnd','nextTerm','timetable','collegeTT','collegeTT2','remindersOn','remindMorning','remindRevision','remindCheckin','remindSummary','focusLen','breakLen','parachutesPerWeek','studyUrl'];
-const SYNC_KEYS = ['days','topics','photos','photoNotes','deadlines','reminders','bee','overrides'];
+const SYNC_KEYS = ['days','topics','photos','photoNotes','noteTopics','deadlines','reminders','bee','overrides'];
 /* Counters: in the repo each device has its own numbers (day.cnt[device]), so minutes from both add up and sending
    the same thing twice can't count it twice. On the device, focusMin etc. stay the totals. */
 const COUNTERS = ['focusMin','pomos','topicsToday'];
@@ -44,6 +44,13 @@ function merge3(B, L, R, key, path) {
   }
   if (key === 'maths' && isObj(L) && isObj(R)) return clone((+L.score || 0) >= (+R.score || 0) ? L : R);
   if (key === 'item' && L.reviews && R.reviews) return clone(doneCount(L) >= doneCount(R) ? L : R);
+  if (key === 'item' && L.parts && R.parts) {   // a topic page: take the sources of both devices, merge its text again if they differ
+    const id = a => Object.fromEntries(((a || {}).parts || []).map(p => [p.n, p])), b = id(B), l = id(L), r = id(R), parts = [];
+    for (const n of new Set([...R.parts, ...L.parts].map(p => p.n))) { const m = merge3(b[n], l[n], r[n], 'part', 1); if (m !== undefined) parts.push(m); }
+    const pick = k => clone(B && same(L[k], B[k]) ? R[k] : L[k]), out = clone(same(parts, R.parts) ? R : L); for (const k of ['title','subject','unit','other']) { out[k] = pick(k); if (out[k] === undefined) delete out[k]; }
+    if (same(parts, L.parts) && same(parts, R.parts)) return Object.assign(clone(L.status === 'ok' ? L : R), { title:out.title, subject:out.subject, unit:out.unit });
+    if (!parts.length) return undefined; out.parts = parts; if (!same(parts, L.parts) && !same(parts, R.parts)) ntSettle(out); return out;
+  }
   if (key === 'item' && L.status && R.status && L.status !== R.status) return clone(L.status === 'done' ? L : R.status === 'done' ? R : L);
   if (isObj(L) && isObj(R)) {
     const out = {}, b = isObj(B) ? B : {};

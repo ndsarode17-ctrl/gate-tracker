@@ -55,6 +55,7 @@ class MainActivity : Activity() {
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
         handle(intent, first = true)
+        if (savedInstanceState == null) pendingPdf = pdfsIn(intent)
         try { getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(netWatch) } catch (e: Exception) {}
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -84,6 +85,27 @@ class MainActivity : Activity() {
     }
 
     private var pendingOpen: String? = null
+    private var pendingPdf: List<Uri> = emptyList()
+
+    // ---- notes PDFs: picked in the app, or shared from a notes app
+    private val pdfWork by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+    private fun pdfsIn(i: Intent?): List<Uri> {
+        if (i == null || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return emptyList()
+        @Suppress("DEPRECATION")
+        return try {
+            when (i.action) {
+                Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+                Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.filterNotNull() ?: emptyList()
+                else -> emptyList()
+            }.filter { it.scheme == "content" }
+        } catch (e: Exception) { emptyList() }
+    }
+    private fun importPdfs(list: List<Uri>) {
+        for (u in list.take(10)) pdfWork.execute {
+            val r = PdfImport.read(applicationContext, u, photoDir()) { js("window.onPdfProgress && onPdfProgress(" + JSONObject.quote(it) + ")") }
+            js("window.onPdf && onPdf($r)")
+        }
+    }
 
     private fun handle(i: Intent?, first: Boolean) {
         val open = i?.getStringExtra("open") ?: return
@@ -99,6 +121,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handle(intent, first = false)
+        importPdfs(pdfsIn(intent))
     }
 
     override fun onResume() {
@@ -110,12 +133,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PICK) return
+        if (requestCode != PICK && requestCode != PICK_PDF) return
         val uris = mutableListOf<Uri>()
         if (resultCode == RESULT_OK && data != null) {
             data.clipData?.let { cd -> for (k in 0 until cd.itemCount) uris.add(cd.getItemAt(k).uri) }
             if (uris.isEmpty()) data.data?.let { uris.add(it) }
         }
+        if (requestCode == PICK_PDF) { importPdfs(uris); return }
         fileCallback?.onReceiveValue(uris.toTypedArray())
         fileCallback = null
     }
@@ -135,7 +159,15 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun load(): String = Store.raw(c)
         @JavascriptInterface fun save(json: String) { Store.write(c, json); TargetsWidget.refresh(c) }
-        @JavascriptInterface fun ready(): String { val js = pendingOpen ?: ""; pendingOpen = null; return js }
+        @JavascriptInterface fun ready(): String { val js = pendingOpen ?: ""; pendingOpen = null; val p = pendingPdf; pendingPdf = emptyList(); importPdfs(p); return js }
+        @JavascriptInterface fun pickPdf() {
+            runOnUiThread {
+                val pick = Intent(Intent.ACTION_GET_CONTENT).setType("application/pdf")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                try { @Suppress("DEPRECATION") startActivityForResult(Intent.createChooser(pick, "Notes PDF"), PICK_PDF) }
+                catch (e: Exception) { js("window.onPdf && onPdf({err:'No app to pick files was found'})") }
+            }
+        }
 
         // lecture app time
         @JavascriptInterface fun hasUsageAccess(): Boolean = Usage.hasAccess(c)
@@ -450,5 +482,5 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { const val PICK = 7 }
+    companion object { const val PICK = 7; const val PICK_PDF = 8 }
 }
