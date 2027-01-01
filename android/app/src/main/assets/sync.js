@@ -3,7 +3,7 @@
    sides had last time, so a tick, an un-tick and a delete on either device all carry over, and minutes add up.
    Never synced: blocked apps, limits, parachutes, screen time, laptop PIN, the GitHub key. The Gemini key is encrypted with the GitHub key. */
 const SYNC_REPO = 'ndsarode17-ctrl/gate-tracker-data';
-const SYNC_SETTINGS = ['startDate','targetMin','beeExam','semStart','prepStart','examStart','examEnd','nextTerm','timetable','collegeTT','remindersOn','remindMorning','remindRevision','remindCheckin','remindSummary','focusLen','breakLen','parachutesPerWeek','studyUrl'];
+const SYNC_SETTINGS = ['startDate','targetMin','beeExam','semStart','prepStart','examStart','examEnd','nextTerm','timetable','collegeTT','collegeTT2','remindersOn','remindMorning','remindRevision','remindCheckin','remindSummary','focusLen','breakLen','parachutesPerWeek','studyUrl'];
 const SYNC_KEYS = ['days','topics','photos','photoNotes','deadlines','reminders','bee','overrides'];
 /* Counters: in the repo each device has its own numbers (day.cnt[device]), so minutes from both add up and sending
    the same thing twice can't count it twice. On the device, focusMin etc. stay the totals. */

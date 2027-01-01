@@ -573,12 +573,13 @@ function locked() {
 }
 
 /* ---------------- college timetable + attendance ----------------
-   SY-B, practical batch B2, Term II 2026-27 (dept timetable Ver.010). Sundays are working days.
+   SY-B, practical batch B2, Term II 2026-27 (dept timetable). COLLEGE_TT_OLD was used till 1 Jan 2027 and is kept
+   only so old attendance marks still match; COLLEGE_TT (Ver.01) is used from TT_FROM.
    Each lecture: [start, end, code, name, room, teacher, practical?]. Editable from the assistant
-   (copy saved in settings.collegeTT). Marks live in S.days[d].att[start] = 'y' | 'n' | 'c'. */
+   (copy saved in settings.collegeTT2; collegeTT = edits of the old one). Marks live in S.days[d].att[start] = 'y' | 'n' | 'c'. */
 const T_YLB = 'Dr. Y. L. Bhirud', T_RCP = 'Mr. R. C. Patil', T_KTP = 'Dr. K. T. Patil', T_SJK = 'Dr. S. J. Kadbhane',
-      T_KSB = 'Mr. K. S. Bhusal', T_APS = 'Dr. A. P. Shelorkar', T_MBP = 'Mr. M. B. Patil', T_TSB = 'Mr. T. S. Bankar';
-const COLLEGE_TT = {
+      T_KSB = 'Mr. K. S. Bhusal', T_APS = 'Dr. A. P. Shelorkar', T_MBP = 'Mr. M. B. Patil', T_TSB = 'Mr. T. S. Bankar', T_MBM = 'Ms. M. B. Murkute';
+const COLLEGE_TT_OLD = {
   1: [['10:00','11:00','SA','Structural Analysis','C102',T_YLB], ['11:00','12:00','SUR','Surveying & Geomatics','C102',T_RCP],
       ['12:45','14:45','ES','Environmental Studies','C207A',T_KTP,1], ['15:00','16:00','ES','Environmental Studies','C202',T_KTP]],
   2: [['11:00','12:00','SA','Structural Analysis','C102',T_YLB], ['12:45','13:45','SUR','Surveying & Geomatics','C202',T_RCP],
@@ -594,16 +595,49 @@ const COLLEGE_TT = {
   6: [['10:00','11:00','ICS','Intro to Cyber Security','C201',T_APS], ['11:00','12:00','AI','Artificial Intelligence','C201',T_MBP]],
   0: [['12:45','14:45','FL','Foreign Language','',T_TSB]],
 };
+const TT_FROM = '2027-01-02';
+const COLLEGE_TT = {
+  1: COLLEGE_TT_OLD[1].concat([['16:00','17:00','MENTOR','Mentor session','','']]),
+  2: COLLEGE_TT_OLD[2],
+  3: COLLEGE_TT_OLD[3],
+  4: COLLEGE_TT_OLD[4].slice(0,4).concat([['16:00','17:00','AI','Artificial Intelligence','C201',T_MBP]]),
+  5: COLLEGE_TT_OLD[5].slice(0,4),
+  6: [['10:00','11:00','ICS','Intro to Cyber Security','C201',T_APS], ['11:00','12:00','BE','Business Economics','C202',T_YLB],
+      ['13:00','15:00','FL','Foreign Language (French)','B-101',T_TSB]],
+  0: [],
+};
+/* Batch practicals of B1 and B3 (the user is in B2). Everything else is the same for the whole class. */
+const BATCH_PRAC = {
+  B1: { 1:['12:45','14:45','GTE','Geotechnical Engineering','C106A',T_SJK,1], 2:['15:00','17:00','STCE','Software Techniques in Civil Engg','C210A',T_MBM,1],
+        3:['12:45','14:45','ES','Environmental Studies','C209',T_KTP,1], 4:['10:00','12:00','SUR','Surveying & Geomatics','C208B',T_RCP,1],
+        5:['10:00','12:00','STCE','Software Techniques in Civil Engg','C210A',T_MBM,1] },
+  B3: { 1:['12:45','14:45','SUR','Surveying & Geomatics','C208B',T_RCP,1], 2:['15:00','17:00','STCE','Software Techniques in Civil Engg','C210B',T_KSB,1],
+        3:['12:45','14:45','GTE','Geotechnical Engineering','C106A',T_SJK,1], 4:['10:00','12:00','ES','Environmental Studies','C207A',T_KTP,1],
+        5:['10:00','12:00','STCE','Software Techniques in Civil Engg','C210A',T_KSB,1] },
+};
+const FL_ROOMS = { french:'B-101', english:'B-102', german:'B-103', japanese:'B-301' };
+const FL_LINE = 'Foreign Language is Saturday 13:00-15:00; the room depends on the language, not the batch: French B-101 (the user), English B-102, German B-103, Japanese B-301.';
 const ATT_LABEL = { y:'Attended', n:'Missed', c:'Cancelled' };
 const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
 const clock12 = s => { const [h,m] = s.split(':').map(Number); return `${(h+11)%12+1}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
-function collegeTT() { return set().collegeTT || COLLEGE_TT; }
+// timetable in use on date d; without a date, the current one
+function collegeTT(d) { return d && d < TT_FROM ? set().collegeTT || COLLEGE_TT_OLD : set().collegeTT2 || COLLEGE_TT; }
+// one weekday as another batch has it: the class lectures + that batch's practical
+function batchDay(dw, b) {
+  const l = collegeTT()[dw] || []; if (!BATCH_PRAC[b]) return l;
+  return l.filter(x => !x[6] || x[2] === 'ICS').map(x => x[2] === 'FL' ? [x[0], x[1], 'FL', 'Foreign Language', '', x[5]] : x)
+    .concat(BATCH_PRAC[b][dw] ? [BATCH_PRAC[b][dw]] : []).sort((p,q) => toMin(p[0]) - toMin(q[0]));
+}
+const toLec = ([s,e,code,name,room,teacher,prac]) => ({ s, e, code, name, room:room||'', teacher:teacher||'', prac:!!prac });
+const batchLectures = (d, b) => !BATCH_PRAC[b] ? lecturesOn(d) : collegeDay(d) ? batchDay(parse(d).getDay(), b).map(toLec) : [];
+const batchPracText = b => `${b}: ` + Object.entries(BATCH_PRAC[b]).map(([dw, l]) => `${DAYNAMES[dw]} ${l[0]}-${l[1]} ${l[3]} practical (${l[2]}, ${l[4]}, ${l[5]})`).join('; ');
+const batchFacts = () => `Other batches (only if the user names the batch; otherwise answer for B2). B1 and B3 have the same timetable as B2, except that their practicals replace the B2 practicals (Cyber Security practical is the same for all):\n${Object.keys(BATCH_PRAC).map(batchPracText).join('\n')}\n${FL_LINE} Attendance is kept only for the user.`;
 // lectures run from semStart until end-sem prep starts (none in prep, exams or the break)
 function inTerm(d) { const st = set(); return d >= st.semStart && !(d >= st.prepStart && d < st.nextTerm); }
 function collegeDay(d) { return inTerm(d) && !(S.days[d] && S.days[d].noCollege); }
 function lecturesOn(d) {
   if (!collegeDay(d)) return [];
-  return (collegeTT()[parse(d).getDay()] || []).map(([s,e,code,name,room,teacher,prac]) => ({ s, e, code, name, room:room||'', teacher:teacher||'', prac:!!prac }))
+  return (collegeTT(d)[parse(d).getDay()] || []).map(toLec)
     .sort((a,b) => toMin(a.s) - toMin(b.s));
 }
 const attOf = (d, s) => ((S.days[d] || {}).att || {})[s] || '';
@@ -653,7 +687,7 @@ function lecturesCard() {
     <div class="w" style="font-size:12px;color:var(--dim);margin-top:8px">Tap a lecture: attended, missed, cancelled.${a.total && a.y === a.total ? ' All attended today.' : ''}</div>`;
   else html += `<div class="w" style="margin-top:10px">${(S.days[t] || {}).noCollege ? 'Marked as no college today.' : 'No lectures today.'}</div>`;
   html += `<div class="actions"><button class="pill sm grow" onclick="attCal()">Attendance calendar</button>
-    ${(collegeTT()[parse(t).getDay()] || []).length && inTerm(t) ? `<button class="pill sm" onclick="toggleNoCollege('${t}')">${(S.days[t] || {}).noCollege ? 'College today' : 'No college today'}</button>` : ''}</div></div>`;
+    ${(collegeTT(t)[parse(t).getDay()] || []).length && inTerm(t) ? `<button class="pill sm" onclick="toggleNoCollege('${t}')">${(S.days[t] || {}).noCollege ? 'College today' : 'No college today'}</button>` : ''}</div></div>`;
   return html;
 }
 let attMonth = null;
@@ -1119,7 +1153,7 @@ const TOOLS = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ app:{ type:'STRING', description:'app name as the user says it, e.g. Instagram' }, minutes:{ type:'INTEGER' } }, required:['app','minutes'] } },
   { name:'mark_attendance', description:'Mark a college lecture as attended, missed or cancelled (or clear the mark). Find it by start time or subject code.',
     parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'YYYY-MM-DD, default today' }, time:{ type:'STRING', description:'HH:MM start time, or any time during the lecture' },
-      subject:{ type:'STRING', description:'subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL; use "all" for every lecture that day' }, status:{ type:'STRING', enum:['attended','missed','cancelled','clear'] } }, required:['status'] } },
+      subject:{ type:'STRING', description:'subject code like SA, SUR, GTE, ES, BE, AI, ICS, STCE, FL, MENTOR; use "all" for every lecture that day' }, status:{ type:'STRING', enum:['attended','missed','cancelled','clear'] } }, required:['status'] } },
   { name:'set_no_college', description:'Mark a date as a holiday / no college (its lectures are not counted), or undo it.',
     parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'YYYY-MM-DD' }, off:{ type:'BOOLEAN' } }, required:['date','off'] } },
   { name:'set_lecture', description:'Add or change a weekly college lecture in the timetable (repeats every week). Replaces any lecture starting at the same time that day.',
@@ -1155,7 +1189,8 @@ Revisions due today: ${(() => { const on = S.status && S.status[t]; const l = [.
 Reminders the user added:\n${(S.reminders||[]).map(r => '- ' + r.text + ' · ' + reminderWhen(r)).join('\n') || 'none'}
 College timetable (SY-B, practical batch B2; every week; 24-hour times; [P] = practical):
 ${[1,2,3,4,5,6,0].map(dw => DAYNAMES[dw] + ': ' + ((collegeTT()[dw] || []).map(l => `${l[0]}-${l[1]} ${l[2]} ${l[3]}${l[6] ? ' [P]' : ''}${l[4] ? ' in ' + l[4] : ' (room not given)'}${l[5] ? ', ' + l[5] : ''}`).join('; ') || 'no lectures')).join('\n')}
-Breaks: lunch 12:00-12:45, tea 14:45-15:00. Saturday afternoon is tech visits / student activities.
+${batchFacts()}
+Breaks: lunch 12:00-12:45, tea 14:45-15:00. Saturday after 15:00 is tech visits / student activities.
 Today's lectures: ${(() => { const l = lecturesOn(t); if (!inTerm(t)) return 'none (not a lecture period)'; if (!l.length) return (S.days[t]||{}).noCollege ? 'none (marked no college)' : 'none'; return l.map(x => `${x.s}-${x.e} ${x.code} in ${x.room || '?'}: ${ATT_LABEL[attOf(t, x.s)] || 'not marked'}`).join('; '); })()}
 Overall attendance: ${(() => { const a = attStats(); return a.pct === null ? 'nothing marked yet' : `${a.pct}% (${a.y} attended of ${a.held}; ${a.open} past lectures not marked)`; })()}
 For "which lecture is at 11" or "which room": use today's weekday unless the user names a day; a lecture covers start <= time < end; answer with the subject, its time and the room. If the time is in a break or has no lecture, say so and give the next one.
@@ -1238,13 +1273,13 @@ function runTool(name, a) {
       const dw = DAYNAMES.indexOf(a.day); if (dw < 0 || !okTime(a.start) || !okTime(a.end) || toMin(a.end) <= toMin(a.start)) return 'Invalid day or times';
       const tt = JSON.parse(JSON.stringify(collegeTT())); tt[dw] = (tt[dw] || []).filter(l => l[0] !== a.start);
       tt[dw].push([a.start, a.end, String(a.code).toUpperCase(), a.name, a.room || '', a.teacher || '', a.practical ? 1 : 0]);
-      tt[dw].sort((p,q) => toMin(p[0]) - toMin(q[0])); st.collegeTT = tt;
+      tt[dw].sort((p,q) => toMin(p[0]) - toMin(q[0])); st.collegeTT2 = tt;
       return `${a.day}s ${a.start}-${a.end}: ${a.name}${a.room ? ' (' + a.room + ')' : ''}`; }
     case 'remove_lecture': {
       const dw = DAYNAMES.indexOf(a.day); if (dw < 0) return 'Invalid day';
       const tt = JSON.parse(JSON.stringify(collegeTT())), before = (tt[dw] || []).length;
       tt[dw] = (tt[dw] || []).filter(l => l[0] !== a.start); if (tt[dw].length === before) return 'No lecture at that time';
-      st.collegeTT = tt; return `Removed ${a.day} ${a.start} lecture`; }
+      st.collegeTT2 = tt; return `Removed ${a.day} ${a.start} lecture`; }
     case 'mark_bee_step': {
       const u = BEE_UNITS.find(u => u.steps.some(x => u.id + '.' + x[0] === a.id)); if (!u) return 'No such BEE step';
       S.bee = S.bee || {}; if (a.done) S.bee[a.id] = S.bee[a.id] || todayStr(); else delete S.bee[a.id]; beeUnlock();
@@ -1290,7 +1325,7 @@ BEE backlog exam: ${nice(st.beeExam)} (${diffDays(t, st.beeExam)} days away). En
 ${u ? `BEE unit now: ${u.name}, finish by ${nice(beeLast(u))}. Steps: ${u.steps.map(q => `${u.id}.${q[0]} ${q[1]} (${beeTick(u, q) ? 'done' : 'not done'})`).join('; ')}\n` : ''}Plan by date:\n${days}
 Deadlines and tests:\n${dls}
 Reminders: ${(S.reminders||[]).map(r => r.text + ', ' + reminderWhen(r)).join('; ') || 'none'}`;
-  if (!change) f += `\nWeekly college timetable:\n${[1,2,3,4,5,6,0].map(dw => DAYNAMES[dw] + ': ' + ((collegeTT()[dw] || []).map(l => `${l[0]}-${l[1]} ${l[3]}${l[6] ? ' practical' : ''} (${l[2]}${l[4] ? ', ' + l[4] : ''}${l[5] ? ', ' + l[5] : ''})`).join('; ') || 'none')).join('\n')}\nLunch 12:00-12:45, tea 14:45-15:00.`;
+  if (!change) f += `\nWeekly college timetable:\n${[1,2,3,4,5,6,0].map(dw => DAYNAMES[dw] + ': ' + ((collegeTT()[dw] || []).map(l => `${l[0]}-${l[1]} ${l[3]}${l[6] ? ' practical' : ''} (${l[2]}${l[4] ? ', ' + l[4] : ''}${l[5] ? ', ' + l[5] : ''})`).join('; ') || 'none')).join('\n')}\n${batchFacts()}\nLunch 12:00-12:45, tea 14:45-15:00.`;
   else f += `\nSettings: study target ${st.targetMin} min, app blocking ${st.blockOn ? 'on' : 'off'} from ${st.blockFrom}, bedtime lock ${st.bedtimeOn ? st.bedFrom + '-' + st.bedTo : 'off'}, focus ${st.focusLen} min.`;
   return f;
 }
@@ -1326,7 +1361,7 @@ function callLocal(text, onChunk) {
    2. fixCall: dates, times and numbers in an AI change are checked against the user's own words.
    3. checkAnswer: an offline answer with a number, room or name that is not in the app data is not shown. */
 const DAY_RE = /\b(sun|mon|tues|wednes|thurs|fri|satur)day\b/i, MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
-const SUBJ_WORDS = { SA:/structural analysis|structures?\b|\bsa\b/i, SUR:/survey|geomatics|\bsur\b/i, GTE:/geo ?tech|\bgte\b|\bsoil/i, ES:/environment|\bes\b|\bevs\b/i, BE:/economics|\bbe (lecture|class|attendance|practical)/i, AI:/artificial intelligence|\bai\b/i, ICS:/cyber|\bics\b/i, STCE:/software tech|\bstce\b/i, FL:/foreign language|\bfl\b/i };
+const SUBJ_WORDS = { SA:/structural analysis|structures?\b|\bsa\b/i, SUR:/survey|geomatics|\bsur\b/i, GTE:/geo ?tech|\bgte\b|\bsoil/i, ES:/environment|\bes\b|\bevs\b/i, BE:/economics|\bbe (lecture|class|attendance|practical)/i, AI:/artificial intelligence|\bai\b/i, ICS:/cyber|\bics\b/i, STCE:/software tech|\bstce\b/i, FL:/foreign languages?|\bfl\b|\b(french|german|japanese)\b|\benglish (lecture|class|room)/i, MENTOR:/\bmentor(ing)?( session)?\b/i };
 const DATE_WORDS = new RegExp('\\b(today|tonight|tomorrow|yesterday)\\b|' + DAY_RE.source + '|\\b\\d{1,2}(st|nd|rd|th)?\\s*(of )?' + MON_RE + '\\b|\\b' + MON_RE + '\\s*\\d{1,2}\\b', 'gi');
 const TIME_WORDS = /\b\d{1,2}([:.]\d{2})?\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d{2}\b/gi;
 function dateIn(text) {   // the one date the user named, or ''
@@ -1476,7 +1511,7 @@ function isQuestion(text) {
 const ALL_NOTES = NOTES.concat(NOTES2, NOTES3);
 const noteHit = t => { const q = t.toLowerCase().replace(/[’`]/g, "'").trim(); for (const n of ALL_NOTES) { const m = q.match(new RegExp(n[0], 'i')); if (m && m[0]) return m; } return null; };
 // words that make a message about the user's day, not about a study topic
-const DAYISH = /\b(lectures?|class(es)?|classroom|room|practicals?|attend\w*|missed|bunk\w*|timetable|schedule|deadlines?|remind\w*|assignments?|submission|submit|journal|videos?|exams?|cces?|unit test|marks|due|teach\w*|sir|holiday|streak|parachutes?|instagram|youtube|whatsapp|snapchat|notes|revis\w*|syllabus|finish\w*|done|complete[ds]?|watched|moved)\b/i;
+const DAYISH = /\b(batch(es)?|b[123]|mentor|foreign language|lectures?|class(es)?|classroom|room|practicals?|attend\w*|missed|bunk\w*|timetable|schedule|deadlines?|remind\w*|assignments?|submission|submit|journal|videos?|exams?|cces?|unit test|marks|due|teach\w*|sir|holiday|streak|parachutes?|instagram|youtube|whatsapp|snapchat|notes|revis\w*|syllabus|finish\w*|done|complete[ds]?|watched|moved)\b/i;
 const dayTalk = t => DAYISH.test(t) || ABOUT_APP.test(t) || (t.match(DATE_WORDS) || []).length > 0 || (t.match(TIME_WORDS) || []).length > 0 || /^when('?s| is| are)\b/i.test(t.trim());
 // only the name of a topic: "dumpy level surveying", "liquid limit", "change point"
 const bareTopic = t => { const m = t.trim().split(/\s+/).length <= 7 && !dayTalk(t) && noteHit(t); return !!m && (m.index === 0 || !new RegExp('^(?:please )?' + VERB + '\\b', 'i').test(t.trim())) && !/\b(i|my|minutes?|hours?)\b/i.test(t); };
@@ -1664,13 +1699,16 @@ function attendanceAnswer(q, subj) {
    message are answered separately, and only if both can be. */
 const KNOWN = new Set(`a an the my me i im i'm am is are was be will it its it's do does did have has had get got there any some of on in at to for from by with and or so please hey hi ok tell show give say can could should would whats what's what when whens when's where wheres where's which who whos who's how much many long time day days hour hours
 now right current currently going next first last upcoming today todays today's yesterday tonight tomorrow tomorrows tomorrow's day after
-lecture lectures class classes practical practicals period room timetable schedule college teacher teaches teach teaching sir professor prof takes
+lecture lectures class classes practical practicals period room rooms lab labs timetable schedule college teacher teaches teach teaching sir professor prof takes
 attendance percent percentage cent per count total overall till until reach need needed must attend attended attending miss missing bunk bunked skip skipping leave if become daily stay above keep more row still maintain
 there go take free lunch tea break breaks over ends did were been week this pending
 second third fourth fifth st nd rd th no number
 exam exams test tests cce cces bee backlog end sem semester date dates all list left pending remaining anything target targets start starts begin`.split(/\s+/));
+const BATCH_RE = /\b(?:sy[- ]?)?(?:batch(?:es)?[- ]*)?b[- ]?([123])(?:'s|s)?\b(?: batch)?|\bbatch(?:es)?(?: no\.?| number)?[- ]*([123])(?:'s)?\b/gi;
+const batchesIn = t => /\b(all|every|each)( the)?( three| 3)? batch(es)?\b/i.test(t) ? ['B1','B2','B3'] : [...new Set([...t.replace(/\bbatch(es)? ([123]),? (and|&) ([123])\b/gi, 'b$2 and b$4').matchAll(BATCH_RE)].map(m => 'B' + (m[1] || m[2])))].sort();
+const noBatch = t => t.replace(/\b(all|every|each)( the)?( three| 3)? batch(es)?\b/gi, ' ').replace(/\bbatch(es)? ([123]),? (and|&) ([123])\b/gi, ' ').replace(BATCH_RE, ' ').replace(/\bbatch(es)?\b/gi, ' ').replace(/\b(for|of|does|do|and|&)\s+(?=(and|&|for|of|have|has|on|today|tomorrow)\b|[?.!]*$)/gi, ' ').replace(/\s+/g, ' ').trim();
 function understands(part) {
-  let q = part.toLowerCase().replace(/[’`]/g, "'");
+  let q = noBatch(part).toLowerCase().replace(/[’`]/g, "'");
   for (const r of Object.values(SUBJ_WORDS)) q = q.replace(new RegExp(r.source, 'gi'), ' ');
   q = q.replace(/\b(structural|analysis|engineering|engg|geomatics|geotechnical|mental|studies|business|cyber|security|software|techniques?|ing|nical|ring|ying|structures?)\b/g, ' ').replace(DATE_WORDS, ' ').replace(TIME_WORDS, ' ');
   const unknown = (q.match(/[a-z][a-z']*/g) || []).filter(w => !KNOWN.has(w));
@@ -1685,12 +1723,31 @@ function factAnswer(text) {
     let q = parts[i];
     if (i && /attendance/i.test(text) && !/attendance/i.test(q) && /%|percent/i.test(q)) q += ' attendance';
     if (!understands(q)) return '';
-    const a = factOne(q); if (!a) return '';
+    const bs = batchesIn(q), nq = noBatch(q).replace(/\blabs?\b/gi, 'practical');
+    const a = bs.length ? batchAnswer(nq, bs) : factOne(q.replace(/\blabs?\b/gi, 'practical')); if (!a) return '';
     if (!out.includes(a)) out.push(a);
   }
   return out.filter((a, i) => !out.some((b, j) => j !== i && b.startsWith(a.replace(/\.$/, '')))).join('\n\n');
 }
-function factOne(text) {
+// the user named one or more batches
+function batchAnswer(q, bs) {
+  if (/\battend|\bbunk|\bmiss|\bskip/i.test(q)) return bs.join() === 'B2' ? factOne(q) : 'The app keeps only your own attendance (B2), not other batches.';
+  if (/\b(exams?|tests?|cces?|targets?|bee|deadlines?)\b/i.test(q)) return '';
+  const d = dateIn(q); if (d && d < TT_FROM && bs.some(b => b !== 'B2')) return `I have the B1 and B3 timetable only from ${nice(TT_FROM)}.`;
+  const subj = Object.keys(SUBJ_WORDS).find(k => SUBJ_WORDS[k].test(q)), out = [];
+  const week = !d && !/\b(now|right now|current|next|when|free|who|week|first|last|lunch|start|end|time|how)\b/i.test(q);
+  for (const b of bs) {
+    let a;
+    if (week) { const prac = /practical/i.test(q);
+      const l = [1,2,3,4,5,6,0].map(dw => [dw, batchDay(dw, b).map(toLec).filter(x => (!subj || x.code === subj) && (!prac || x.prac))]).filter(x => x[1].length);
+      a = l.length ? 'every week\n' + l.map(([dw, x]) => `**${DAYNAMES[dw]}**\n` + x.map(y => `- ${clock12(y.s)}–${clock12(y.e)} ${y.name}${y.prac ? ' practical' : ''}${y.room ? ', ' + y.room : ''}`).join('\n')).join('\n') : `no ${prac ? 'practical' : 'lecture'} for that subject`; }
+    else a = factOne(/\b(lecture|class|practical|room|timetable|schedule)/i.test(q) ? q : q + ' lecture', b);
+    if (!a) return ''; out.push(`Batch ${b}: ${a}`);
+  }
+  return out.join('\n\n');
+}
+function factOne(text, batch) {
+  const lecturesOn = d => batchLectures(d, batch);
   const q = text.toLowerCase().replace(/[?!.]+$/, '').trim(), t = todayStr(), now = new Date(), nowM = now.getHours()*60 + now.getMinutes();
   if (isDoubt(text) && !/\b(lecture|class|room|cce|exam|practical|teach\w*|days)\b/.test(q)) return '';
   if (/^(add|set|change|move|mark|remind|delete|remove|i |cancel|turn|block|limit|tomorrow is|today is)/.test(q) && !/^i (have|need)/.test(q)) return '';
@@ -1698,6 +1755,9 @@ function factOne(text) {
   const subj = Object.keys(SUBJ_WORDS).find(k => SUBJ_WORDS[k].test(q)), upcoming = f => { for (let i = 0; i < 15; i++) { const d = addDays(t, i), l = lecturesOn(d).find(l => (i || toMin(l.e) > nowM) && f(l, i)); if (l) return [d, l]; } return null; };
   const when = d => d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d), days = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
   const d0 = dateIn(text), wk = /\bthis week\b/.test(q), cnt = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // foreign language rooms (by language, not batch)
+  const lang = (q.match(/\b(french|german|japanese|english)\b/) || [])[1];
+  if (subj === 'FL' && lang && lang !== 'french' && !/\b(attend|attendance|miss|bunk|skip)/.test(q)) return `**${lang[0].toUpperCase() + lang.slice(1)}** is on Saturday, 1:00 pm–3:00 pm, room ${FL_ROOMS[lang]}.`;
   // lunch and tea
   if (/^(when('?s| is| are)?|what time('?s| is)?|what are|tell me)?\s*(the |my |our )?(lunch|tea|breaks?)( and (lunch|tea))?( break| time| breaks)?( start| today)?$/.test(q)) return 'Lunch is 12:00–12:45 pm and tea break is 2:45–3:00 pm.';
   // attended or missed on a day, or this week
@@ -1851,7 +1911,7 @@ GATE CE (when the user says GATE or asks about MATH/GATE subjects): official GAT
 const MODELS = { fast:['gemini-flash-lite-latest','gemini-2.5-flash-lite'], smart:['gemini-flash-latest','gemini-2.5-flash'] };
 const DOUBT_STRONG = /\b(explain|derive|derivation|prove|solve|calculate|compute|formula|doubt|numerical|integrate|integral|differentiate|derivative|matrix|eigen\w*|probability|moment of|bending|stress|strain|shear|deflection|beam|truss|column|soil|permeability|consolidation|bearing capacity|traverse|levelling|ohm'?s?|kirchhoff|thevenin|norton|voltage|resistance|theorem)\b|\d\s*[-+*\/x×^=÷]\s*\d|\d\s*(kn|mm|cm|km|kg|kpa|mpa|gpa|ohm|°)\b|√|∫/i;
 const DOUBT_WEAK = /\b(why|how does|how do|what is|what are|difference between|meaning of|define)\b/i;
-const APP_TALK = /\b(lecture|lectures|class|classroom|room|period|practical|attendance|attended|bunk|timetable|today|tomorrow|tonight|this week|next week|plan|schedule|deadline|remind|reminder|due|left|my |notes compiled|limit|parachute|block|bedtime|check.?in|target|timer|exam (date|on|is)|when is)\b/i;
+const APP_TALK = /\b(batch(es)?|b[123]|lecture|lectures|class|classroom|room|period|practical|attendance|attended|bunk|timetable|today|tomorrow|tonight|this week|next week|plan|schedule|deadline|remind|reminder|due|left|my |notes compiled|limit|parachute|block|bedtime|check.?in|target|timer|exam (date|on|is)|when is)\b/i;
 const ABOUT_APP = /\b(this|the|your|my|our) app\b|\bapp (limits?|block\w*|lock)|screen ?time|parachute|bed ?time|blocked apps?|streak|focus timer|pomodoro|study page|offline ai|laptop guard|gate tracker|nightly summary|\bsync\b/i;
 // "remind me at 7 pm to revise bearing capacity" is a request, even though it names a topic
 const isOrder = t => CHANGES.test(t) && !isQuestion(t) && dayTalk(t) && new RegExp('^(?:please |pls )?' + VERB + '\\b', 'i').test(t.trim());
@@ -2372,7 +2432,7 @@ let sheetDay = null;
 function daySheet(d) {
   sheetDay = d;
   const p = planOf(d), x = S.days[d] || {}, t = todayStr(), h = habits(d);
-  const lec = lecturesOn(d), hasTT = (collegeTT()[parse(d).getDay()] || []).length && inTerm(d);
+  const lec = lecturesOn(d), hasTT = (collegeTT(d)[parse(d).getDay()] || []).length && inTerm(d);
   const learned = S.topics.filter(tp => tp.date === d);
   const revisits = S.topics.filter(tp => tp.reviews.some(r => r.due === d));
   sheet(`<h2>${esc(nice(d))}</h2>

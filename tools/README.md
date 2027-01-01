@@ -55,3 +55,6 @@ factAnswer() may answer only if understands() knows every word of the question (
 - Routing: isTopic (names a noted topic, even without "explain"), isGeneral (not about the app or the day: general knowledge, offline AI only), isOrder ("remind me ... to revise X" is a request), bareTopic ("liquid limit" is not a change). fixTypos() corrects spelling only if the question then matches a note, and says so.
 - The tutor prompt gets the 3 nearest checked notes (nearNotes) and must answer instead of refusing. It still may not write formulas; numericals still wait for Gemini.
 - Tests: tools/tests/routes.py (paths assume /home/claude/test, with make_requests.py copied to gen.py and an empty ci.txt). Real-model tests: temporary branch wip-offline-ai with its own workflow.
+
+## New college timetable + batches (1 Jan 2027)
+COLLEGE_TT = Ver.01 sheet, used from TT_FROM (2 Jan 2027); COLLEGE_TT_OLD stays for earlier days so old marks still match. collegeTT(d) picks by date; user edits go to settings.collegeTT2 (synced). Foreign Language: Saturday 13:00-15:00 by college notice, user is in French (B-101), other rooms in FL_ROOMS. BATCH_PRAC holds B1/B3 practicals; "b1/b3/all batches" questions go through batchesIn → batchAnswer, default is B2. Attendance is the user's only. Test: tools/tests/batches.py.
